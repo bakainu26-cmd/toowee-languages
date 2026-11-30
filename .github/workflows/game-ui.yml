@@ -41,7 +41,7 @@ jobs:
       - name: Written game keyboard regression
         run: node tests/games-enter-next.test.cjs
       - name: Sophie room start and participant update
-        run: node tests/sophie-start-lobby.test.cjs
+        run: node tests/sophie-start-lobby.test.cjs && node tests/sophie-steal-dialog.test.cjs
       - name: Collections host/player round with a real local database
         run: node tests/collections-round-flow.test.cjs
       - name: Online Dice final-result synchronization and retry
