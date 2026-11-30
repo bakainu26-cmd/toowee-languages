@@ -12,20 +12,20 @@ w.TooweeSwordsBombsHearts={open:async c=>{special=c;}};
 w.eval(read('game-ui.js'));w.eval(read('games.js'));w.eval(read('teacher-game-setup.js'));w.eval(read('teacher-game-catalog.js'));
 w.showTeacherSection=()=>w.openTeacherGameCatalog('English');
 w.openTeacherGameCatalog(null);
-const profileGrid=d.querySelector('#profileGamesPanel>.teacher-game-directory');assert(profileGrid);const expected=['dice','collections','sophie','match','memory','quiz','write','escape','falling','sbh'];
+const profileGrid=d.querySelector('#profileGamesPanel>.teacher-game-directory');assert(profileGrid);w.TooweeSaper={open:async c=>{special=c;}};const expected=['saper','dice','collections','sophie','match','memory','quiz','write','escape','falling','sbh'];
 assert.deepEqual([...profileGrid.children].map(b=>b.dataset.teacherGameKind),expected);
 assert.deepEqual([...d.querySelectorAll('#teacherGameCatalog>.teacher-game-directory>button')].map(b=>b.textContent),[...profileGrid.children].map(b=>b.textContent));
 assert.equal(d.querySelectorAll('#profileGamesPanel>.sophie-launch').length,0);
 for(const kind of expected){special=null;focused=null;profileGrid.querySelector('[data-teacher-game-kind="'+kind+'"]').click();await pause();const state=w.captureTeacherGameNavigation();assert.equal(state.context.profile_id,'p1',kind);assert.equal(state.context.lang,'Japanese',kind);assert.equal(state.language,'Japanese',kind);assert(!d.querySelector('.teacher-source-picker'),kind+' must skip pupil reselection');
  if(['sophie','collections'].includes(kind)){assert.equal(special.profile_id,'p1');assert.equal(special.lang,'Japanese');continue;}
- if(kind==='sbh'){const start=[...d.querySelectorAll('#teacherGameCatalog button')].find(b=>b.textContent==='Rozpocznij grę →');assert(start);start.click();await pause();assert(special.configured);assert.equal(special.language,'Japanese');assert.equal(special.questions.length,4);continue;}
+ if(kind==='sbh'||kind==='saper'){const start=[...d.querySelectorAll('#teacherGameCatalog button')].find(b=>b.textContent==='Rozpocznij grę →');assert(start);start.click();await pause();assert(special.configured);assert.equal(special.language,'Japanese');assert.equal(special.questions.length,4);continue;}
  assert.equal(d.querySelector('[aria-label="Język gry"]').value,'Japanese');assert.equal(w.tooweeTeacherGameContext.profile_id,'p1');assert.equal(w.tooweeTeacherGameContext.words.length,4);
  d.getElementById('startGame').click();assert.equal(focused,kind,kind+' starts');
 }
 assert.deepEqual(errors,[]);assert.deepEqual(modeCalls,expected);assert(materialCalls.every(([id,l])=>id==='p1'&&l==='Japanese'));
 // Directly opening one list must not include another list from the same pupil/language.
 w.getStudentGameMaterials=async()=>({...ctx(),sets:[...ctx().sets,{id:'other-jp',name:'Inna lista',lang:'Japanese'}],words:[...ctx().words,{id:'excluded',folder_id:'other-jp',lang:'Japanese',word:'秘密',translation:'sekret'}]});
-for(const kind of ['write','sophie','collections']){await w.openTeacherListGameCatalog('p1','jp-set','Japanese');assert.equal(d.querySelectorAll('[data-game-directory-source="list"] [data-teacher-game-kind]').length,10);d.querySelector('[data-game-directory-source="list"] [data-teacher-game-kind="'+kind+'"]').click();await pause();const scoped=w.captureTeacherGameNavigation().context;assert.equal(scoped.list_id,'jp-set');assert.equal(scoped.sets.length,1);assert.deepEqual(Array.from(scoped.words,x=>x.id).sort(),words.map(x=>x.id).sort());if(kind==='write')assert.equal(w.tooweeTeacherGameContext.words.length,4);else assert.equal(special.words.length,4);}
+for(const kind of ['write','sophie','collections']){await w.openTeacherListGameCatalog('p1','jp-set','Japanese');assert.equal(d.querySelectorAll('[data-game-directory-source="list"] [data-teacher-game-kind]').length,11);d.querySelector('[data-game-directory-source="list"] [data-teacher-game-kind="'+kind+'"]').click();await pause();const scoped=w.captureTeacherGameNavigation().context;assert.equal(scoped.list_id,'jp-set');assert.equal(scoped.sets.length,1);assert.deepEqual(Array.from(scoped.words,x=>x.id).sort(),words.map(x=>x.id).sort());if(kind==='write')assert.equal(w.tooweeTeacherGameContext.words.length,4);else assert.equal(special.words.length,4);}
 // The general game directory must open configuration immediately after mode selection.
 w.eval(read('clear-game-setup.js'));
 w.getTeacherGameMaterials=async l=>({name:l,lang:l,folders:[],sets:[{id:'jp-set',lang:'Japanese',name:'JP'}],words:words.filter(x=>x.lang===l)});
