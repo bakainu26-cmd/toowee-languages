@@ -41,7 +41,7 @@ jobs:
       - name: Written game keyboard regression
         run: node tests/games-enter-next.test.cjs
       - name: Sophie room start and participant update
-        run: node tests/sophie-start-lobby.test.cjs && node tests/sophie-steal-dialog.test.cjs
+        run: node tests/sophie-start-lobby.test.cjs && node tests/sophie-steal-dialog.test.cjs && node tests/sophie-cat-avatars.test.cjs
       - name: Collections host/player round with a real local database
         run: node tests/collections-round-flow.test.cjs
       - name: Online Dice final-result synchronization and retry
@@ -51,7 +51,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Shared viewport geometry and screenshots
-        run: node tests/game-ui-viewport.test.cjs
+        run: node tests/game-ui-viewport.test.cjs && node tests/sophie-cats-viewport.test.cjs
       - name: Clear game setup at desktop and mobile sizes
         run: node tests/clear-game-setup-viewport.test.cjs
       - name: Vocabulary editor columns and nested scroll lock
