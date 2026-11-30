@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const el=id=>document.getElementById(id);let session=null,epoch=0,request=0,room=null,busy=false,pollTimer=null,clockTimer=null,serverOffset=0,signature='',rankingSignature='',draft=null,hostReveal=false,missing=false;let profileContext=null,profileDateFilter=()=>true;const guestTokens=new Map();let pendingLogin=null;
- const avatarPicker=window.TooWeeCatAvatars?.picker(el('sophieJoinForm'));const dialog=el('sophieDialog');const status=text=>{el('sophieStatus').textContent=text;};
+ const avatarPicker=window.TooWeeCatAvatars?.picker(el('sophieJoinForm'));if(avatarPicker)el('sophieJoinForm').insertBefore(el('sophieJoinForm').querySelector('.tw-cat-picker'),el('sophieJoinForm').querySelector('button.wide'));const dialog=el('sophieDialog');const status=text=>{el('sophieStatus').textContent=text;};
  const key=suffix=>'toowee-sophie:'+(session?.userId||'guest')+':'+suffix;
  function read(suffix){try{return JSON.parse(localStorage.getItem(key(suffix)));}catch{return null;}}
  function write(suffix,value){try{localStorage.setItem(key(suffix),JSON.stringify(value));}catch{}}
