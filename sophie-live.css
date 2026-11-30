@@ -35,3 +35,10 @@ body.sophie-live-open{overflow:hidden}
 .sophie-steal-dialog button:focus-visible{outline:3px solid #ab83ba;outline-offset:2px}
 .sophie-steal-error{font-size:14px;color:#953c54;margin:12px 0 0}
 .sophie-steal-error:empty{display:none}
+#sophieDialog .sophie-steal-dialog{width:min(480px,calc(100vw - 32px));max-width:480px;padding:22px 24px}
+#sophieDialog .sophie-steal-dialog .sophie-steal-art{display:block;width:105px;height:105px;object-fit:contain;margin:0 auto 8px}
+#sophieDialog .sophie-steal-dialog h3{font:700 34px Georgia,serif;margin:0 0 8px}
+#sophieDialog .sophie-steal-dialog h4{font-size:21px;margin:0 0 10px}
+#sophieDialog .sophie-steal-dialog .sophie-targets button{display:flex;align-items:center;gap:12px;text-align:left}
+.sophie-target-label{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;overflow-wrap:anywhere}.sophie-target-label small{font-size:14px;font-weight:400}.sophie-ranking li>.tw-cat-avatar{width:36px;height:36px}.sophie-ranking li>span:not(.tw-cat-avatar){flex:1}
+@media(max-height:650px){#sophieDialog .sophie-steal-dialog .sophie-steal-art{width:72px;height:72px}#sophieDialog .sophie-steal-dialog h3{font-size:28px}}
