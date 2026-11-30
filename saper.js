@@ -1,0 +1,2 @@
+'use strict';
+(()=>{window.TooweeSaper={async open(options){if(!options?.configured)throw Error('Najpierw skonfiguruj Sapera.');const key='toowee-saper-'+crypto.randomUUID();localStorage.setItem(key,JSON.stringify({...options,created:Date.now()}));const url=new URL('saper.html',location.href);url.searchParams.set('data',key);if(!window.open(url.href,'_blank')){localStorage.removeItem(key);throw Error('Zezwól na otwieranie nowych okien i spróbuj ponownie.');}}};})();

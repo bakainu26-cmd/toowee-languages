@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
  const definitions={
+ saper:['Saper','assets/sbh-bomb-watercolor.png'],
  dice:['Magic Dice','assets/game-icons/dice.webp'],
  collections:['Kolekcje Sophisi','assets/game-icons/collections.webp'],
  sophie:['Saszetki Sophie','assets/game-icons/sophie.webp'],

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - '*game*'
+      - 'saper*'
       - 'activity-focus.*'
       - 'sophie-live.*'
       - 'collections.*'
@@ -48,10 +49,12 @@ jobs:
         run: node tests/magic-dice-final-sync.test.cjs
       - name: Clear game setup and shared form regression
         run: node tests/clear-game-setup.test.cjs && node tests/shared-live-setup.test.cjs && node tests/sbh-unified-setup.test.cjs
+      - name: Saper classroom rules and setup
+        run: node tests/saper.test.cjs
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Shared viewport geometry and screenshots
-        run: node tests/game-ui-viewport.test.cjs && node tests/sophie-cats-viewport.test.cjs
+        run: node tests/game-ui-viewport.test.cjs && node tests/sophie-cats-viewport.test.cjs && node tests/saper-viewport.test.cjs
       - name: Clear game setup at desktop and mobile sizes
         run: node tests/clear-game-setup-viewport.test.cjs
       - name: Vocabulary editor columns and nested scroll lock

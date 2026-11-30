@@ -1,0 +1,7 @@
+'use strict';
+(()=>{const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function create({questions,players,count,bombs}){if(!Number.isInteger(count)||count<5||count>100||!Number.isInteger(bombs)||bombs<1||bombs>count)throw Error('Nieprawidłowa liczba pól lub bomb.');questions=questions?.filter(q=>String(q.prompt||'').trim());if(!questions?.length||!Array.isArray(players)||players.length<2||players.length>30)throw Error('Wybierz pytania i co najmniej dwóch graczy.');const pool=shuffle(questions);return{players:players.map(String),scores:players.map(()=>0),turn:0,phase:'pick',selected:null,tiles:shuffle(Array.from({length:count},(_,i)=>({bomb:i<bombs}))).map((tile,i)=>({...tile,question:{...pool[i%pool.length]},open:false}))};}
+function pick(s,i){if(s.phase!=='pick'||!Number.isInteger(i)||!s.tiles[i]||s.tiles[i].open)return false;s.selected=i;s.phase='question';return true;}
+function reveal(s){if(s.phase!=='question')return false;const tile=s.tiles[s.selected];if(tile.open)return false;tile.open=true;if(tile.bomb)s.scores[s.turn]++;s.phase='result';return true;}
+function next(s){if(s.phase!=='result')return false;s.selected=null;if(s.tiles.every(t=>t.open))s.phase='end';else{s.turn=(s.turn+1)%s.players.length;s.phase='pick';}return true;}
+window.TooweeSaperCore=Object.freeze({create,pick,reveal,next});})();
