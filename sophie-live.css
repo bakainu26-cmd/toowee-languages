@@ -5,7 +5,7 @@ body.sophie-live-open{overflow:hidden}
 
 .sophie-pack{padding:10px;gap:8px;min-height:220px;background:#f1eaf6;box-shadow:none}.sophie-pack:before,.sophie-pack:after{display:none}.sophie-pack img{display:block;width:100%;height:165px;object-fit:contain}.sophie-pack:nth-child(2){background:#f3e9f1;box-shadow:none}.sophie-pack:nth-child(3){background:#f7eee6;box-shadow:none}#sophieGameTimer{font-size:18px}#sophieAutoNext{font-weight:700;color:#73528b}@media(max-width:700px){.sophie-pack{min-height:145px;gap:4px;padding:7px}.sophie-pack img{height:100px}.sophie-pack strong{font-size:13px}}
 
-.sophie-effect{font-weight:800;color:#724889;background:#f1e8f7;border-radius:14px;padding:10px 16px}.sophie-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.sophie-targets button{min-height:45px;overflow-wrap:anywhere}.sophie-notice{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#fff0cf;color:#704e13;font-weight:700}#sophieArena:has(.sophie-targets) .sophie-packs{max-width:330px}#sophieArena:has(.sophie-targets) .sophie-pack{min-height:95px}#sophieArena:has(.sophie-targets) .sophie-pack img{height:65px}
+.sophie-effect{font-weight:800;color:#724889;background:#f1e8f7;border-radius:14px;padding:10px 16px}.sophie-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.sophie-targets button{min-height:45px;overflow-wrap:anywhere}.sophie-notice{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#fff0cf;color:#704e13;font-weight:700}
 
 .sophie-wrong-delay{background:#fff1d6;border:1px solid #e5c384;border-radius:16px;padding:14px 18px;font-size:clamp(16px,2vw,22px);font-weight:800;color:#785618}
 
@@ -25,3 +25,13 @@ body.sophie-live-open{overflow:hidden}
 #profileGamesPanel>.sophie-launch>.profile-game-select:hover{background:#6846b1}
 #profileGamesPanel>.sophie-launch>.profile-game-select:focus-visible{outline:3px solid #bda6e8;outline-offset:3px}
 @media(max-width:600px){#profileGamesPanel>.sophie-launch{grid-template-columns:54px minmax(0,1fr);gap:12px;padding:15px}#profileGamesPanel>.sophie-launch>img{width:54px;height:64px}#profileGamesPanel>.sophie-launch h3{font-size:17px}#profileGamesPanel>.sophie-launch p{font-size:13px}#profileGamesPanel>.sophie-launch>.profile-game-select{grid-column:2;min-width:120px;justify-self:end}}
+
+/* Compact opponent choice, above the game without changing the stage layout. */
+#sophieDialog .sophie-steal-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-width:440px;max-height:calc(100dvh - 40px);margin:auto;padding:24px;border:1px solid #d8bfe3;border-radius:24px;background:#fffaf3;color:#633d65;box-shadow:0 12px 48px #39233c30;overflow:auto;text-align:center}
+.sophie-steal-dialog::backdrop{background:#39233c70}
+#sophieDialog .sophie-steal-dialog h3{font-size:25px;margin:0 0 10px}
+#sophieDialog .sophie-steal-dialog .sophie-targets{grid-template-columns:minmax(0,1fr);margin-top:18px;gap:8px}
+#sophieDialog .sophie-steal-dialog .sophie-targets button{width:100%;margin:0;padding:12px 16px;border:1px solid #d8bfe3;border-radius:14px;background:#efe3f3;color:#633d65;white-space:normal;min-height:48px}
+.sophie-steal-dialog button:focus-visible{outline:3px solid #ab83ba;outline-offset:2px}
+.sophie-steal-error{font-size:14px;color:#953c54;margin:12px 0 0}
+.sophie-steal-error:empty{display:none}

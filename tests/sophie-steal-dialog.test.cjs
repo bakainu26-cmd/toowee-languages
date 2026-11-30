@@ -1,0 +1,20 @@
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
+const dom=new JSDOM(read('index.html'),{url:'https://example.com',runScripts:'outside-only'}),w=dom.window,d=w.document;
+w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};
+w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
+let source=read('sophie-live.js'),pos=source.lastIndexOf('})();');
+source=source.slice(0,pos)+`window.setStealRoom=(client,value)=>{session={client,userId:'student'};room=value;signature='';draw();};`+source.slice(pos);w.eval(source);
+const base={code:'1234ABCD',host:false,status:'question',players:3,round:1,total:10,answered:1,settled:1,ranking:[{id:'me',me:true,name:'Ja',score:100},{id:'other',name:'Ala',score:200},{id:'zero',name:'Ola',score:0}],question:{prompt:'Cat?',options:['Kot','Pies']},answer:{correct:true,pick:0,effect:{kind:'steal',resolved:false}},solution:'Kot',guest:false,automatic:true,end_mode:'words',surprises:true,wrong_delay:5,shield_limit:3,play_mode:'free',server_now:new Date().toISOString(),deadline:new Date(Date.now()+30000).toISOString()};
+const tick=()=>new Promise(r=>setTimeout(r,20));
+(async()=>{
+const calls=[];let fail=false,resolveSteal;
+const client={async rpc(_,args){calls.push(args);if(fail)return{error:{message:'Spróbuj ponownie'}};if(args.p_action==='steal'){await new Promise(r=>resolveSteal=r);return{data:{...base,answer:{...base.answer,effect:{kind:'steal',resolved:true,amount:40}}}};}return{data:{...base,round:2,answer:null}};}};
+w.setStealRoom(client,base);
+let picker=d.querySelector('.sophie-steal-dialog');assert(picker.open);assert.equal(picker.querySelectorAll('button').length,2);assert(!picker.querySelector('[data-sophie-target=me]'));
+picker.querySelector('button').click();picker.querySelector('button').click();assert.equal(calls.length,1,'double click must not duplicate steal');assert(picker.querySelector('button').disabled);resolveSteal();await tick();
+assert.deepEqual(calls.map(x=>x.p_action),['steal','ready']);assert.equal(calls[0].p_data.target,'other');assert(!d.querySelector('.sophie-steal-dialog'));assert(d.getElementById('sophieStage').textContent.includes('Cat?'));
+fail=true;calls.length=0;w.setStealRoom(client,base);picker=d.querySelector('.sophie-steal-dialog');picker.querySelector('button').click();await tick();assert.equal(calls.length,1);assert(picker.open);assert.match(picker.querySelector('[role=alert]').textContent,/Spróbuj/);assert(!picker.querySelector('button').disabled);
+fail=false;calls.length=0;w.setStealRoom({async rpc(_,args){calls.push(args);return{data:{...base,status:'finished',answer:null}};}},base);d.querySelector('[data-sophie-target]').click();await tick();assert.equal(calls.length,1,'finished room must not receive ready');
+console.log('PASS compact steal picker, opponent list, single action, auto-ready, failure retry and finished-game guard');process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1)});
