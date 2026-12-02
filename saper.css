@@ -32,3 +32,15 @@
 @media(prefers-reduced-motion:reduce){.saper-cat-animation{animation-duration:.01s}.saper-cat-sparkles>span{animation:none;opacity:.7}}
 
 .saper-model-answer{font-size:clamp(24px,4vw,36px);font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f2e7f5;border-radius:16px}
+
+/* Two watercolor layers let Sophie wave only her lucky clover. */
+.saper-lucky-cat{display:block;position:relative;width:220px;height:220px;background:url('assets/saper-lucky-cat.webp') 0 0/200% 100% no-repeat}
+.saper-clover{position:absolute;left:49%;top:24%;width:46%;height:46%;background:url('assets/saper-lucky-cat.webp') 100% 0/200% 100% no-repeat;transform-origin:40% 92%}
+.saper-cat-animation{animation:saper-lucky-appear 1.15s ease-out both}
+.saper-cat-animation .saper-lucky-cat{width:220px;height:220px;filter:drop-shadow(0 6px 6px #80508615)}
+.saper-cat-animation .saper-clover{animation:saper-wave-clover 1.15s ease-in-out both}
+.tile .saper-lucky-cat{width:clamp(24px,6vh,60px);height:clamp(24px,6vh,60px)}
+@keyframes saper-lucky-appear{0%{opacity:0;transform:scale(.8) translateY(10px)}30%,100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes saper-wave-clover{0%,100%{transform:rotate(0)}15%,55%{transform:rotate(-14deg)}35%,75%{transform:rotate(14deg)}}
+@media(max-height:650px){.saper-cat-animation .saper-lucky-cat{width:160px;height:160px}}
+@media(prefers-reduced-motion:reduce){.saper-cat-animation{animation-duration:.01s}.saper-cat-animation .saper-clover{animation:none}}
