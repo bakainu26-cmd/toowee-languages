@@ -30,3 +30,5 @@
 @keyframes saper-cat-sparkle{0%,20%{opacity:0;transform:scale(.3) translateY(10px)}55%{opacity:1;transform:scale(1.2) translateY(-8px)}100%{opacity:.7;transform:scale(.85) translateY(-14px)}}
 @media(max-height:650px){.saper-cat-animation{width:160px;height:160px}.saper-cat-animation .tw-cat-avatar{width:145px;height:145px}}
 @media(prefers-reduced-motion:reduce){.saper-cat-animation{animation-duration:.01s}.saper-cat-sparkles>span{animation:none;opacity:.7}}
+
+.saper-model-answer{font-size:clamp(24px,4vw,36px);font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f2e7f5;border-radius:16px}
