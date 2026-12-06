@@ -19,5 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --no-package-lock jsdom@26 @electric-sql/pglite@0.3.14
+      - run: npm install --no-save --no-package-lock jsdom@26 @electric-sql/pglite@0.3.14 playwright@1.56.1
       - run: node --check homework.js && node tests/homework-db.test.cjs && node tests/homework-ui.test.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/homework-scope-viewport.test.cjs
