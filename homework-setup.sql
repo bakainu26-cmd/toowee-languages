@@ -35,7 +35,7 @@ create or replace function public.toowee_homework_rpc(p_action text,p_data jsonb
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $hw$
 declare
  who uuid:=auth.uid(); h public.toowee_homework%rowtype; a public.toowee_homework_attempts%rowtype;
- sid uuid; words jsonb; q jsonb; item jsonb; options jsonb; answer_text text; guest text; hash text; nick text;
+ sid uuid; source_ids uuid[]; words jsonb; q jsonb; item jsonb; options jsonb; answer_text text; guest text; hash text; nick text;
  idx integer; n integer; amount integer; passed boolean; teacher boolean; own boolean; t timestamptz:=clock_timestamp();
  report jsonb; failures jsonb; fid uuid; recipient uuid; page_no integer:=greatest(0,least(10000,coalesce((p_data->>'page')::integer,0)));
 begin
@@ -52,10 +52,12 @@ begin
   amount:=(p_data->>'goal_value')::integer;
   if amount is null or amount not between 1 and 3600 or (p_data->>'goal'<>'time' and amount>1000) then raise exception 'Nieprawidłowy cel pracy domowej.';end if;
   if nullif(p_data->>'deadline','')::timestamptz<=t then raise exception 'Termin musi być w przyszłości.';end if;
-  if nullif(p_data->>'exercise_set_id','') is not null then
-   select cards into words from public.toowee_exercise_sets where id=(p_data->>'exercise_set_id')::uuid and owner_id=who and lang=p_data->>'lang' and not format_review;
-   if words is null then raise exception 'Wybierz własny sprawdzony zestaw.';end if;
-   select jsonb_agg(jsonb_build_object('id',c->>'id','prompt',c->>'prompt','answer',c->>'answer','wrong',coalesce(c->'wrong','[]'),'word',c->>'prompt','translation',c->>'answer','reading',coalesce(c->>'reading',''))) into words from jsonb_array_elements(words)c;
+  if nullif(p_data->>'exercise_set_id','') is not null or jsonb_typeof(p_data->'exercise_set_ids')='array' then
+   if jsonb_typeof(p_data->'exercise_set_ids')='array' then select array_agg(distinct value::uuid) into source_ids from jsonb_array_elements_text(p_data->'exercise_set_ids');else source_ids:=array[(p_data->>'exercise_set_id')::uuid];end if;
+   if coalesce(cardinality(source_ids),0) not between 1 and 100 then raise exception 'Wybierz od 1 do 100 zestawów.';end if;
+   if (select count(*) from public.toowee_exercise_sets where id=any(source_ids) and owner_id=who and lang=p_data->>'lang' and not format_review)<>cardinality(source_ids) then raise exception 'Wybierz własne sprawdzone zestawy w jednym języku.';end if;
+   if (select count(distinct coalesce(target_lang,'Polish')) from public.toowee_exercise_sets where id=any(source_ids))>1 then raise exception 'Zestawy muszą mieć ten sam język odpowiedzi.';end if;
+   select jsonb_agg(jsonb_build_object('id',c->>'id','prompt',c->>'prompt','answer',c->>'answer','wrong',coalesce(c->'wrong','[]'),'word',c->>'prompt','translation',c->>'answer','reading',coalesce(c->>'reading','')) order by array_position(source_ids,s.id),ordinality) into words from public.toowee_exercise_sets s cross join lateral jsonb_array_elements(s.cards) with ordinality as cards(c,ordinality) where s.id=any(source_ids);
   else
    if jsonb_typeof(p_data->'word_ids') is distinct from 'array' or jsonb_array_length(p_data->'word_ids')>1000 then raise exception 'Wybierz od 1 do 1000 słówek.';end if;
    if coalesce(p_data->>'direction','toPolish') not in('toPolish','toTarget') then raise exception 'Nieprawidłowy kierunek.';end if;
@@ -65,6 +67,7 @@ begin
    from public.vocabulary_words w where w.owner_id=who and w.lang=p_data->>'lang' and w.id in(select value::uuid from jsonb_array_elements_text(p_data->'word_ids'));
   end if;
   if words is null or jsonb_array_length(words)=0 then raise exception 'Brak pytań w wybranym zakresie.';end if;
+  if jsonb_array_length(words)>1000 then raise exception 'Jedna praca domowa może zawierać do 1000 pytań.';end if;
   if exists(select 1 from jsonb_array_elements(words)c where btrim(coalesce(c->>'answer',''))='' or btrim(coalesce(c->>'prompt',''))='') then raise exception 'Homework wymaga zapisanej poprawnej odpowiedzi do każdego pytania.';end if;
   if p_data->>'kind'='quiz' then
    report:='[]';
@@ -79,7 +82,7 @@ begin
   if p_data->>'goal'='game' then amount:=jsonb_array_length(words);end if;
   insert into public.toowee_homework(id,owner_id,title,kind,lang,target_lang,questions,source_kind,goal,goal_value,deadline)
    values((p_data->>'id')::uuid,who,btrim(p_data->>'title'),p_data->>'kind',p_data->>'lang',left(coalesce(p_data->>'target_lang','Polish'),30),words,
-   case when nullif(p_data->>'exercise_set_id','') is null then 'vocabulary' else 'exercise' end,p_data->>'goal',amount,nullif(p_data->>'deadline','')::timestamptz) returning * into h;
+   case when source_ids is null then 'vocabulary' else 'exercise' end,p_data->>'goal',amount,nullif(p_data->>'deadline','')::timestamptz) returning * into h;
   return jsonb_build_object('id',h.id,'code',h.code);
  end if;
  if p_action='list' then
