@@ -60,6 +60,7 @@ table:has(>tbody.material-view[data-material-view=tiles]){display:block;width:10
 .material-creation-dialog :is(#wordForm,#folderForm,#profileWordForm,.group-vocabulary-forms form){display:grid;grid-template-columns:1fr;gap:12px}
 #teacherMaterialDialog:has(.material-create-form){
   width:min(820px,calc(100vw - 32px));
+  max-width:none;
   padding:clamp(22px,4vw,36px);
 }
 #teacherMaterialDialog:has(.material-create-form) > h3{margin-bottom:28px}
