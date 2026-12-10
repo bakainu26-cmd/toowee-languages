@@ -42,3 +42,15 @@ table:has(>tbody.material-view[data-material-view=tiles]){display:block;width:10
 #teacherVocabularyContent .teacher-folder-mini-list>p{font-size:14px;margin:0}
 #teacherVocabularyContent.material-view[data-material-view=list]>.teacher-vocab-folder>.material-folder-title>span{display:inline}
 #teacherVocabularyContent.material-view[data-material-view=list]>.teacher-vocab-folder>.material-folder-title:before{display:inline-block}
+
+#teacherMaterialDialog:has(.material-move-form){width:min(440px,94vw);padding:20px}
+.material-move-form{display:grid;gap:12px}
+.material-move-form > input{box-sizing:border-box;width:100%;margin:0}
+.material-move-form > button{justify-self:end}
+.material-move-choices{display:grid;gap:4px;max-height:min(230px,35dvh);overflow:auto;padding:3px}
+.material-move-choices label{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer}
+.material-move-choices label:has(input:checked){background:#f0e2f1;border-color:#c49bc7}
+.material-move-choices label input[type=radio]{width:auto;margin:0;accent-color:#74496e}
+.material-move-choices [hidden]{display:none!important}
+.material-folder-drop-active{outline:2px solid #874988;outline-offset:-3px;background-color:#f0e2f1!important;border-radius:10px}
+.material-list-dragging{opacity:.55}
