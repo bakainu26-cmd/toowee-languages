@@ -103,7 +103,7 @@
  window.openTeacherMaterialCopy=copyMaterial;
  window.attachTeacherCopyMenu=(parent,kind,item)=>{
   if(kind==='set'){if(teacher())materialMenu(parent,kind,item);return;}
-  if(parent.querySelector(':scope > .material-actions'))return;
+  if(parent.querySelector(':scope > .material-actions'))return;if(kind==='folder'&&parent.tagName==='SUMMARY')bindListDrag(parent.parentElement,kind,item);if(kind==='set'&&parent.classList.contains('material-set-card'))bindListDrag(parent,kind,item);
   const control=node('div'),toggle=button('⋯',async()=>{closeMaterialMenus(control);options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));}),options=node('div');control.className='material-actions';toggle.className='material-menu-toggle';toggle.setAttribute('aria-label','Opcje: '+item.name);toggle.setAttribute('aria-expanded','false');options.className='material-menu-options';options.hidden=true;options.append(button('Utwórz kopię',async()=>{options.hidden=true;toggle.setAttribute('aria-expanded','false');copyMaterial(kind,item);}));control.append(toggle,options);control.addEventListener('click',e=>e.stopPropagation());parent.append(control);
  };
  async function saveWordCorrection(word,values){
@@ -122,7 +122,102 @@
  window.openTeacherWordEditor=(word,onSaved)=>showMaterialForm('Edytuj słówko',(area)=>wordCorrectionForm(area,word,async()=>{materialDialog.close?.();materialDialog.removeAttribute('open');await onSaved?.();},true));
  async function listWords(item){const a=account,rows=[];for(let offset=0;;offset+=500){const r=await a.client.from('vocabulary_words').select('id,lang,word,reading,translation,example,folder_id').eq('owner_id',a.userId).eq('folder_id',item.id).order('id').range(offset,offset+499);if(a!==account)throw Error('Konto zostało zmienione.');if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<500)break;}return rows;}
  function exportList(item){window.TooWeeMaterialExport.choose(item.name,'vocabulary',()=>listWords(item));}
- function moveList(item){showMaterialForm(item.folder_id?'Przenieś do folderu':'Dodaj do folderu',(area,note)=>{const form=node('form'),owner=materialOwner('set',item),picker=window.createMaterialFolderPicker(form,data.folders.filter(f=>(f.profile_id||null)===owner&&(f.group_id||null)===(item.group_id||null)),item.folder_id,()=>{},()=>item.lang),save=node('button','Zapisz');form.append(save);form.onsubmit=e=>{e.preventDefault();void run(async()=>{try{await materialChange('set_move',{set_id:item.id,folder_id:picker.value||null});status('Przypisanie listy zapisane.');}catch(err){note.textContent=err.message;}});};area.append(form);});}
+ const listDragType='application/x-toowee-word-list';
+ let draggedList=null;
+ function canMoveListTo(item,folder){
+  return item.lang===folder.lang
+   && materialOwner('set',item)===materialOwner('folder',folder)
+   && (item.group_id||null)===(folder.group_id||null);
+ }
+ async function saveListFolder(item,folderId){
+  if((item.folder_id||null)===folderId)return;
+  await materialChange('set_move',{set_id:item.id,folder_id:folderId});
+  status('Przypisanie listy zapisane.');
+ }
+ function bindListDrag(tile,kind,item){
+  if(item.group_id)return;
+  if(kind==='set'){
+   tile.draggable=true;
+   tile.addEventListener('dragstart',event=>{
+    if(!event.dataTransfer||event.target.closest('.material-actions')){event.preventDefault();return;}
+    draggedList=item;
+    event.dataTransfer.effectAllowed='move';
+    event.dataTransfer.setData(listDragType,item.id);
+    tile.classList.add('material-list-dragging');
+   });
+   tile.addEventListener('dragend',()=>{
+    draggedList=null;
+    tile.classList.remove('material-list-dragging');
+    for(const target of document.querySelectorAll('.material-folder-drop-active'))target.classList.remove('material-folder-drop-active');
+   });
+   return;
+  }
+  const accepts=()=>draggedList&&draggedList.folder_id!==item.id&&canMoveListTo(draggedList,item)&&!busy;
+  tile.addEventListener('dragover',event=>{
+   if(!accepts()||!event.dataTransfer?.types.includes(listDragType))return;
+   event.preventDefault();
+   event.stopPropagation();
+   event.dataTransfer.dropEffect='move';
+   tile.classList.add('material-folder-drop-active');
+  });
+  tile.addEventListener('dragleave',event=>{
+   if(!tile.contains(event.relatedTarget))tile.classList.remove('material-folder-drop-active');
+  });
+  tile.addEventListener('drop',event=>{
+   tile.classList.remove('material-folder-drop-active');
+   if(!accepts()||event.dataTransfer?.getData(listDragType)!==draggedList.id)return;
+   event.preventDefault();
+   event.stopPropagation();
+   const itemToMove=draggedList;
+   draggedList=null;
+   void run(()=>saveListFolder(itemToMove,item.id));
+  });
+ }
+ function moveList(item){
+  showMaterialForm('Przenieś do folderu',(area,note)=>{
+   const form=node('form'),search=input(),choices=node('div'),save=node('button','Zapisz');
+   form.className='material-move-form';
+   search.type='search';search.placeholder='Szukaj folderu…';search.setAttribute('aria-label','Szukaj folderu');
+   choices.className='material-move-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label','Folder docelowy');
+   const folders=data.folders.filter(folder=>canMoveListTo(item,folder));
+   const options=[...folders.map(folder=>{
+    const names=[folder.name],seen=new Set([folder.id]);
+    let parent=folders.find(candidate=>candidate.id===folder.parent_id);
+    while(parent&&!seen.has(parent.id)){
+     names.unshift(parent.name);seen.add(parent.id);
+     parent=folders.find(candidate=>candidate.id===parent.parent_id);
+    }
+    return {id:folder.id,name:names.join(' / ')};
+   }).sort((a,b)=>a.name.localeCompare(b.name,'pl'))];
+   if(!materialOwner('set',item)&&!item.group_id)options.unshift({id:null,name:'Bez folderu'});
+   let selected=item.folder_id||null;
+   const empty=node('p','Brak pasujących folderów.');
+   const rows=options.map(folder=>{
+    const row=node('label'),radio=input();
+    radio.type='radio';radio.name='destinationFolder';radio.checked=folder.id===selected;
+    radio.onchange=()=>{selected=folder.id;save.disabled=selected===(item.folder_id||null);};
+    row.append(radio,node('span',folder.name));choices.append(row);
+    return {row,name:folder.name.toLocaleLowerCase('pl')};
+   });
+   choices.append(empty);empty.hidden=rows.length>0;
+   search.oninput=()=>{
+    const query=search.value.trim().toLocaleLowerCase('pl');
+    for(const {row,name} of rows)row.hidden=!name.includes(query);
+    empty.hidden=rows.some(({row})=>!row.hidden);
+   };
+   save.type='submit';save.disabled=true;
+   form.append(search,choices,save);
+   form.onsubmit=event=>{
+    event.preventDefault();
+    if(save.disabled||busy)return;
+    save.disabled=true;
+    void run(async()=>{
+     try{await saveListFolder(item,selected);}catch(error){note.textContent=error.message;}finally{save.disabled=selected===(item.folder_id||null);}
+    });
+   };
+   area.append(form);
+  });
+ }
  async function editWordList(item){
  const a=account,v=revision;if(!teacher()||!a?.userId)throw Error('Zaloguj się jako nauczyciel.');
  const words=await listWords(item);if(a!==account||v!==revision)return;
