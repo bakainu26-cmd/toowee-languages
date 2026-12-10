@@ -80,7 +80,16 @@
   card.append(button('Usuń pytanie',()=>{draft.cards.splice(index,1);saveDraft();render();}));cards.append(card);
  }}
  form.onsubmit=async e=>{e.preventDefault();if(save.disabled)return;save.disabled=true;note.textContent='';const token=epoch;try{if(!Object.hasOwn(langs,lang.value))throw Error('Wybierz język zestawu.');const payload=core.validateSet({...draft,lang:lang.value,target_lang:target.value,cards:draft.cards.map(c=>({...c,...(autoImages?.checked===false?{auto_image:false}:{})}))});if(payload.cards.some(c=>payload.format==='quiz'&&c.wrong.some(x=>!String(x).trim())))throw Error('Uzupełnij lub usuń puste błędne odpowiedzi.');const r=await rpc('save',payload);if(token!==epoch||draft!==savingDraft)return;if(r.format!==payload.format)throw Error('Baza nie potwierdziła formatu zestawu. Wymagana aktualizacja konfiguracji.');draft.revision=r.revision;saveDraft();await detail(r.id);clearDraft();status.textContent='Zapisano zestaw.';if(autoImages?.checked&&window.TooWeeAutoImages?.enabled())window.TooWeeAutoImages.batch(payload.cards.filter(c=>!c.image&&c.auto_image!==false).map(c=>({...c,lang:payload.lang})),{title:payload.title,setId:r.id,revision:r.revision,onDone:async()=>{if(selected?.id===r.id&&view==='detail')await detail(r.id);}});}catch(e){if(token===epoch)note.textContent=e.message;}finally{save.disabled=false;}};
- body.append(top,form);form.append(cards,button('+ Dodaj pytanie',()=>{if(!draft.format)throw Error('Najpierw wybierz format zestawu.');if(draft.cards.length>=500)throw Error('Maksymalnie 500 pytań.');draft.cards.push({id:core.id(),type:cardType(),prompt:'',answer:'',wrong:[],reading:'',image:''});saveDraft();render();}),save,note);render();
+ if(value)body.append(top,form);
+ else {
+  const dialog=node('dialog',undefined,'exercise-dialog material-creation-dialog exercise-creation-dialog');
+  dialog.setAttribute('aria-label','Utwórz zestaw');
+  dialog.append(node('h2','Utwórz zestaw'),top,form,button('Anuluj',()=>close(dialog)));
+  dialog.addEventListener('close',()=>{if(draft===savingDraft&&dialog.isConnected)void list().catch(error);});
+  body.append(dialog);
+  show(dialog);
+ }
+ form.append(cards,button('+ Dodaj pytanie',()=>{if(!draft.format)throw Error('Najpierw wybierz format zestawu.');if(draft.cards.length>=500)throw Error('Maksymalnie 500 pytań.');draft.cards.push({id:core.id(),type:cardType(),prompt:'',answer:'',wrong:[],reading:'',image:''});saveDraft();render();}),save,note);render();
  }
  const importDialog=node('dialog');importDialog.className='exercise-dialog';importDialog.id='exerciseImportDialog';importDialog.dataset.dialogLayout='viewport';document.body.append(importDialog);
  function show(d){if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','');}}

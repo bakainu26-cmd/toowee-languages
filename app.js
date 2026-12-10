@@ -72,6 +72,8 @@ function safe(value) {
 function libraryStatus(text, error = false) {
   byId('libraryStatus').textContent = text;
   byId('libraryStatus').style.color = error ? '#a12743' : '';
+  const dialogNote=document.querySelector('#wordCreationDialog[open] [role="status"], #folderCreationDialog[open] [role="status"]');
+  if(dialogNote)dialogNote.textContent=text;
 }
 function controls() {
   const disabled = !ready || saving || !activeLanguage;
@@ -236,6 +238,37 @@ async function writeLibrary(operation, success) {
     if (snapshot.userId === account?.userId) { saving = false; controls(); }
   }
 }
+const wordCreationDialog=byId('wordCreationDialog'),folderCreationDialog=byId('folderCreationDialog');
+function openLibraryCreation(dialog){
+  if (!dialog || dialog.open) return;
+  dialog.querySelector('[role="status"]').textContent='';
+  if (dialog.showModal) dialog.showModal();
+  else dialog.open=true;
+}
+function closeLibraryCreation(dialog){
+  if(!dialog)return;
+  if(dialog.close)dialog.close();
+  else dialog.open=false;
+}
+for(const dialog of [wordCreationDialog,folderCreationDialog]){
+  if(!dialog)continue;
+  dialog.querySelector('[data-close-creation]').onclick=()=>{if(!saving)closeLibraryCreation(dialog);};
+  dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+}
+wordCreationDialog?.addEventListener('close',()=>{if(!wordCreationDialog.open&&editId)cancelEdit();});
+if(byId('openWordCreation'))byId('openWordCreation').onclick=()=>{
+  if(!ready||saving||!activeLanguage)return;
+  cancelEdit();
+  byId('wordFolder').value=byId('filterFolder').value;
+  byId('wordCreationTitle').textContent='Dodaj słówko';
+  openLibraryCreation(wordCreationDialog);
+};
+if(byId('openFolderCreation'))byId('openFolderCreation').onclick=()=>{
+  if(!ready||saving||!activeLanguage)return;
+  byId('folderForm').reset();
+  openLibraryCreation(folderCreationDialog);
+};
+
 byId('wordForm').onsubmit = async event => {
   event.preventDefault();
   const f = event.target.elements;
@@ -255,14 +288,14 @@ byId('wordForm').onsubmit = async event => {
     if(!id&&result.data?.id){editId=result.data.id;byId('saveWord').textContent='Zapisz zmiany';byId('cancelEdit').hidden=false;}
     await imageSave?.(result.data.id);return result;
   }, id ? 'Zmiany słówka zapisane.' : 'Słówko zapisane w Supabase.');
-  if (success) cancelEdit();
+  if (success) {closeLibraryCreation(wordCreationDialog);cancelEdit();}
 };
 byId('folderForm').onsubmit = async event => {
   event.preventDefault();
   const name = event.target.elements.name.value.trim();
   const language=activeLanguage;if(!language)return;
   if (!name) { libraryStatus('Wpisz nazwę folderu.',true); return; }
-  if (await writeLibrary(({client,userId}) => client.from('vocabulary_folders').insert({name,lang:language,owner_id:userId}).select('id').single(),'Folder zapisany w Supabase.')) event.target.reset();
+  if (await writeLibrary(({client,userId}) => client.from('vocabulary_folders').insert({name,lang:language,owner_id:userId}).select('id').single(),'Folder zapisany w Supabase.')) {event.target.reset();closeLibraryCreation(folderCreationDialog);}
 };
 byId('unassignedFolderRows').addEventListener('click',async event=>{
   const button=event.target.closest('button[data-assign-folder]');if(!button || !ready || saving || !activeLanguage)return;
@@ -283,6 +316,8 @@ byId('wordRows').addEventListener('click', async event => {
     f.folder.value = w.folder_id || '';
     byId('saveWord').textContent = 'Zapisz zmiany'; byId('cancelEdit').hidden = false;
     window.dispatchEvent(new Event('toowee-word-edit'));
+    if(byId('wordCreationTitle'))byId('wordCreationTitle').textContent='Edytuj słówko';
+    openLibraryCreation(wordCreationDialog);
     f.word.focus();
   } else if (button.dataset.delete && confirm('Usunąć słówko z Twojej biblioteki?')) {
     const id = button.dataset.delete;
@@ -290,7 +325,7 @@ byId('wordRows').addEventListener('click', async event => {
     if (success && editId === id) cancelEdit();
   }
 });
-byId('cancelEdit').onclick = cancelEdit;
+byId('cancelEdit').onclick = () => {closeLibraryCreation(wordCreationDialog);cancelEdit();};
 byId('refreshLibrary').onclick = () => { if (!saving) { cancelEdit();clearQuiz();void loadLibrary(); } };
 byId('filterFolder').onchange = renderWords;
 byId('exportWords').onclick = () => {
