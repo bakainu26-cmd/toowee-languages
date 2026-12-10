@@ -58,9 +58,15 @@ table:has(>tbody.material-view[data-material-view=tiles]){display:block;width:10
 .material-creation-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 28px));max-height:90dvh;overflow:auto}
 .material-creation-dialog.exercise-creation-dialog{width:min(900px,calc(100vw - 28px))}
 .material-creation-dialog :is(#wordForm,#folderForm,#profileWordForm,.group-vocabulary-forms form){display:grid;grid-template-columns:1fr;gap:12px}
-#teacherMaterialDialog:has(.material-create-form){width:min(500px,calc(100vw - 28px));padding:22px}
-.material-create-form{display:grid;gap:12px}
-.material-create-form input{box-sizing:border-box;width:100%}
+#teacherMaterialDialog:has(.material-create-form){
+  width:min(820px,calc(100vw - 32px));
+  max-width:none;
+  padding:clamp(22px,4vw,36px);
+}
+#teacherMaterialDialog:has(.material-create-form) > h3{margin-bottom:28px}
+.material-create-form{display:grid;gap:22px}
+.material-create-form > label{display:grid;gap:12px;line-height:1.45}
+.material-create-form input{box-sizing:border-box;width:100%;margin:0;min-height:44px}
 .material-create-form button{justify-self:end}
 body[data-portal-mode=student] #wordCreationActions{display:none!important}
 .material-creation-trigger{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:6px}
