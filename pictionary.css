@@ -1,0 +1,49 @@
+.pictionary-dialog {
+  box-sizing:border-box;
+  width:min(1500px,calc(100vw - 32px));
+  max-width:none;
+  max-height:calc(100dvh - 32px);
+  padding:clamp(14px,2vw,28px);
+  border:1px solid #d6adcf;
+  border-radius:22px;
+  color:#512050;
+  background:#fff9f3;
+  overflow:auto;
+}
+.pictionary-dialog::backdrop {background:#30203599}
+.pictionary-header,.pictionary-header > div,.pictionary-tools,.pictionary-palette,.pictionary-choices {
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+}
+.pictionary-header {justify-content:space-between;margin-bottom:16px}
+.pictionary-header h2 {margin:0}
+.pictionary-timer {font-variant-numeric:tabular-nums}
+.pictionary-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:18px;align-items:start}
+.pictionary-board,.pictionary-sidebar {
+  display:grid;gap:12px;min-width:0;padding:14px;
+  border:1px solid #d6adcf;border-radius:16px;background:#fffdf9;
+}
+.pictionary-board h3,.pictionary-sidebar h3,.pictionary-board p {margin:0}
+.pictionary-board canvas {display:block;width:100%;max-height:57dvh;object-fit:fill;aspect-ratio:8/5;background:white;border:1px solid #d6adcf;border-radius:8px;box-sizing:border-box}
+.pictionary-board canvas[data-writable=true] {touch-action:none;cursor:crosshair}
+.pictionary-palette button {width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;border:2px solid #fff}
+.pictionary-palette button[aria-pressed=true] {outline:2px solid #512050;outline-offset:1px}
+.pictionary-tools label {display:flex;align-items:center;gap:8px}
+.pictionary-tools input[type=range] {width:100px;padding:0}
+.pictionary-sidebar form,.pictionary-join {display:grid;gap:8px}
+.pictionary-sidebar label,.pictionary-setup label {display:grid;gap:5px}
+.pictionary-sidebar input,.pictionary-sidebar select,.pictionary-setup input,.pictionary-setup textarea {box-sizing:border-box;max-width:100%;min-width:0}
+.pictionary-messages,.pictionary-scores {margin:0;padding:8px 8px 8px 26px;overflow-wrap:anywhere}
+.pictionary-messages {height:clamp(105px,25dvh,260px);overflow:auto;border-radius:10px;background:#f6ebf4}
+.pictionary-scores {max-height:23dvh;overflow:auto}
+.pictionary-word-picker {margin-top:12px}
+.pictionary-word-picker summary {cursor:pointer;font-weight:700;padding:8px 0}
+.pictionary-word-options {max-height:220px;overflow:auto;display:grid;gap:6px;padding:6px}
+.pictionary-word-options .pictionary-word-option {display:flex;align-items:center;gap:8px;word-break:break-word}
+.pictionary-word-option input {order:-1;width:auto}
+.pictionary-setup .toowee-form-settings {display:grid;gap:12px}
+.pictionary-setup .toowee-start-summary {display:none}
+.pictionary-dialog [hidden] {display:none!important}
+@media(max-width:720px) {
+ .pictionary-layout {grid-template-columns:minmax(0,1fr)}
+ .pictionary-board canvas {max-height:43dvh}
+}
