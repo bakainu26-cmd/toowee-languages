@@ -110,7 +110,7 @@ begin
    if idx not between 0 and 2 then raise exception 'Wybierz jedno z trzech słów.'; end if;
    r.answer:=r.choices->>idx;r.phase:='draw';r.deadline:=clock_timestamp()+make_interval(secs=>r.seconds);
   else
-   if r.phase<>'draw' or r.deadline<=clock_timestamp() then raise exception 'Ta runda już się skończyła.'; end if;
+   if r.phase<>'draw' or (action<>'award' and r.deadline<=clock_timestamp()) then raise exception 'Ta runda już się skończyła.'; end if;
    if action in ('stroke','clear','award') and (actor is null or actor is distinct from drawer) then raise exception 'Ta akcja należy do rysującego.'; end if;
    if action='clear' then r.strokes:='[]';
    elsif action='stroke' then
