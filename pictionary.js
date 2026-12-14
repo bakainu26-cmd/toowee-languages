@@ -288,6 +288,8 @@
   }
   function playersSelect(parent, label) {
     const select=field(parent,label,node('select'));
+    select.required=true;
+    select.add(new Option('Wybierz ucznia',''));
     for(const player of state.players.filter(p=>p.id!==state.drawer))select.add(new Option(player.name,player.id));
     return select;
   }
@@ -305,7 +307,11 @@
       const signature=JSON.stringify(state.players);
       if(scores.dataset.signature!==signature){
         scores.dataset.signature=signature;
-        scores.replaceChildren(...[...state.players].sort((a,b)=>b.points-a.points).map(p=>node('li',p.name+' · '+p.points+' pkt')));
+        scores.replaceChildren(...[...state.players].sort((a,b)=>b.points-a.points).map(player=>{
+          const row=node('li');
+          row.append(node('span',player.name),node('strong',String(player.points)));
+          return row;
+        }));
       }
     }
   }
@@ -328,12 +334,12 @@
     dialog.removeAttribute('style');
     dialog.replaceChildren();
     const header=node('header',undefined,'pictionary-header');
-    const actions=node('div');
+    const actions=node('div',undefined,'pictionary-header-actions');
     const help=node('p',classroom?'Rysujący wybiera jedno z trzech haseł. Pozostali zgadują na głos. Rysujący przyznaje punkt za poprawną odpowiedź.':instructions,'pictionary-help');help.hidden=true;
     timer=node('strong');timer.className='pictionary-timer';
     actions.append(button('Jak grać?',()=>{help.hidden=!help.hidden;}),button('Wyjdź',()=>void leave()));
     const brand=node('div',undefined,'pictionary-brand');
-    const icon=node('img');icon.src='assets/game-icons/write.webp';icon.alt='';
+    const icon=node('img');icon.src='assets/game-icons/pictionary-pencil.webp';icon.alt='';
     brand.append(icon,node('h2','Pictionary'));
     const round=node('div',undefined,'pictionary-round');
     round.append(node('span','Runda '+state.turn+' / '+state.total),timer);
@@ -353,7 +359,13 @@
       stage.append(node('h3',canDraw?'Wybierz hasło do narysowania':drawer().name+' wybiera hasło'));
       if(canDraw){
         const choices=node('div',undefined,'pictionary-choices');
-        state.choices.forEach((word,choice)=>choices.append(button(word,()=>move('choose',{choice}))));
+        state.choices.forEach((word,choice)=>{
+          const card=button('',()=>move('choose',{choice}));
+          const length=[...word].reduce((count,character)=>count+(/[\u3000-\u9fff]/u.test(character)?1:0.65),0);
+          card.style.setProperty('--word-length',Math.max(1,length));
+          card.append(node('span',word));
+          choices.append(card);
+        });
         stage.append(choices);
       }
     }else if(phase==='finished'){
@@ -371,9 +383,13 @@
     if(canAdvance&&['choose','draw'].includes(phase))footer.append(button('Pomiń rundę',()=>move('skip')));
     main.append(footer);
     side.append(node('h3','Punkty'),node('ol',undefined,'pictionary-scores'));
-    if(state.phase==='draw'&&canDraw){
+    if(['choose','draw'].includes(phase)&&canDraw){
       const oral=node('form',undefined,'pictionary-award');const select=playersSelect(oral,'Kto odgadł na głos?');
-      oral.append(node('button','Przyznaj punkt'));oral.onsubmit=event=>{event.preventDefault();move('award',{player:select.value});};side.append(oral);
+      const award=node('button','Przyznaj punkt');
+      select.disabled=award.disabled=phase!=='draw';
+      oral.append(award);
+      oral.onsubmit=event=>{event.preventDefault();if(phase==='draw'&&select.value)move('award',{player:select.value});};
+      side.append(oral);
     }
     if(!classroom&&['draw','result'].includes(state.phase)){
       side.append(node('h3','Czat'));

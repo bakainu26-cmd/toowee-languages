@@ -85,6 +85,7 @@ async function classroom(){
     await new Promise(resolve=>w.setTimeout(resolve,500));
     assert.equal(dialog.querySelector('.pictionary-timer').textContent,'0 s');
     assert.equal(dialog.querySelector('.pictionary-next').textContent,'Dalej bez punktu');
+    dialog.querySelector('.pictionary-award select').value='1';
     submit(dialog.querySelector('.pictionary-award'));
     await Promise.resolve();
     await Promise.resolve();
