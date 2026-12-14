@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
-  const names={dice:'Magic Dice',match:'Połącz w pary',memory:'Memory',quiz:'Wybierz tłumaczenie',write:'Wpisz słówko',escape:'Escape room',falling:'Spadające słówka'};
+  const names={dice:'Magic Dice',match:'Połącz w pary',memory:'Memory',quiz:'Wybierz tłumaczenie',write:'Wpisz słówko',falling:'Spadające słówka'};
   let kind='match',pairs=[],left=null,right=null,attempts=0,deck=[],flipped=[],lock=false,hideTimer=null;
   let questions=[],questionIndex=0,score=0,answered=false,startedAt=null,sessionOwner=null,sessionLanguage=null,finished=false;
   let worldRewardId=null;
@@ -25,7 +25,6 @@
     el('gameFolder').disabled=!canPlay() || Boolean(window.getLearningContext?.() || window.tooweeTeacherGameContext);
     el('nextGameQuestion').disabled=!inSession() || !answered;
     el('checkGameWrite').disabled=!inSession() || answered;el('gameWriteAnswer').disabled=!inSession() || answered;
-    if(window.TooweeEscape)window.TooweeEscape.updateControls();
     if(window.TooweeFalling)window.TooweeFalling.updateControls();
     window.TooweeMagicDice?.updateControls();
     if(pairs.length){if(kind==='match')showSelections();else if(kind==='memory')renderMemory();else for(const button of el('gameQuizOptions').children)button.disabled=!inSession() || answered;}
@@ -33,7 +32,6 @@
   function resetGame(){
     window.setActivityPlaying?.(false);
     const shared=el('magicDiceShareResult');if(shared){shared.hidden=true;shared.replaceChildren();}
-    if(window.TooweeEscape)window.TooweeEscape.reset();
     if(window.TooweeFalling)window.TooweeFalling.reset();
     window.TooweeMagicDice?.reset();
     if(hideTimer!==null)clearTimeout(hideTimer);hideTimer=null;
@@ -44,8 +42,8 @@
     el('gameScore').textContent='';el('gameQuizFeedback').textContent='';el('gameWriteAnswer').value='';
     for(const key of Object.keys(names)){el('gameType-'+key).classList.toggle('active',kind===key);el('gameType-'+key).setAttribute('aria-pressed',String(kind===key));}
     el('gameDirectionField').hidden=false;el('fallSpeedField').hidden=kind!=='falling';el('fallModeField').hidden=kind!=='falling';el('magicDiceSettings').hidden=kind!=='dice';const classroomDice=kind==='dice'&&window.tooweeView==='teacher'&&window.tooweeTeacherGameContext?.deliveryMode==='classroom';el('magicDiceClassroomPlayers').hidden=!classroomDice;el('gameCountField').hidden=kind==='dice'||kind==='falling' && ['endless','survival'].includes(el('fallMode').value);
-    el('gameWriteHint').textContent=activeLanguage==='Japanese' ? 'Możesz wpisać kanji lub czytanie w hiraganie. Używamy czytania zapisanego przy słówku.' : 'Wpisz słówko w języku, którego się uczysz.';el('gameReadingField').hidden=activeLanguage!=='Japanese' || ['escape','falling'].includes(kind);
-    el('gameInstructions').textContent=kind==='dice'?'Odpowiadaj na pytania, wybierz jedną z trzech kostek i ułóż ją zgodnie z warunkami pola. Stwórz magiczny witraż na planszy 3×3, 4×4 lub 5×5.':kind==='falling' ? 'Wybierz tłumaczenie, zanim słówko dotknie dolnej granicy. Wybierz rundy, endless bez limitu żyć albo grę do utraty 3 serduszek. Tempo rośnie co trzy trafienia; możesz ustawić tempo początkowe i język pytania.' : kind==='escape' ? 'Zbadaj przedmioty w Bibliotece zaginionych słów. Rozwiązuj zagadki, zbierz trzy pieczęcie z cyframi i otwórz drzwi. Potrzebujesz co najmniej 3 słówek.' : kind==='match' ? 'Wybierz słówko po lewej i jego tłumaczenie po prawej. Dopasuj wszystkie pary.' : kind==='memory' ? 'Odkrywaj po dwie karty. Znajdź pary: słówko w języku obcym i jego polskie tłumaczenie.' : kind==='write' ? 'Przeczytaj polskie znaczenie i wpisz słówko z pamięci. Zatwierdź klawiszem Enter lub przyciskiem.' : 'Wybierz właściwe tłumaczenie spośród podanych odpowiedzi. Po każdej próbie zobaczysz poprawną odpowiedź.';
+    el('gameWriteHint').textContent=activeLanguage==='Japanese' ? 'Możesz wpisać kanji lub czytanie w hiraganie. Używamy czytania zapisanego przy słówku.' : 'Wpisz słówko w języku, którego się uczysz.';el('gameReadingField').hidden=activeLanguage!=='Japanese' || kind==='falling';
+    el('gameInstructions').textContent=kind==='dice'?'Odpowiadaj na pytania, wybierz jedną z trzech kostek i ułóż ją zgodnie z warunkami pola. Stwórz magiczny witraż na planszy 3×3, 4×4 lub 5×5.':kind==='falling' ? 'Wybierz tłumaczenie, zanim słówko dotknie dolnej granicy. Wybierz rundy, endless bez limitu żyć albo grę do utraty 3 serduszek. Tempo rośnie co trzy trafienia; możesz ustawić tempo początkowe i język pytania.' : kind==='match' ? 'Wybierz słówko po lewej i jego tłumaczenie po prawej. Dopasuj wszystkie pary.' : kind==='memory' ? 'Odkrywaj po dwie karty. Znajdź pary: słówko w języku obcym i jego polskie tłumaczenie.' : kind==='write' ? 'Przeczytaj polskie znaczenie i wpisz słówko z pamięci. Zatwierdź klawiszem Enter lub przyciskiem.' : 'Wybierz właściwe tłumaczenie spośród podanych odpowiedzi. Po każdej próbie zobaczysz poprawną odpowiedź.';
     status(canPlay() ? 'Wybierz grę i rozpocznij. Gry nie zmieniają harmonogramu powtórek ani nie zaliczają dziennego challenge’u.' : 'Zaloguj się i wczytaj bibliotekę.');
     updateGameControls();
   }
@@ -157,21 +155,20 @@
     });
     const endless=kind==='falling' && ['endless','survival'].includes(el('fallMode').value);
     const count=Number(el('gameCount').value);pairs=(endless||kind==='dice')?words:words.slice(0,[6,10,15,20,25,30].includes(count)?count:6);
-    if(pairs.length<(kind==='dice'&&words.some(w=>w.question_format)?1:kind==='escape'?3:2)){pairs=[];status('Do gry potrzeba co najmniej '+(kind==='escape'?3:2)+' różnych słówek i tłumaczeń w wybranym zestawie i kategorii.');return;}
+    if(pairs.length<(kind==='dice'&&words.some(w=>w.question_format)?1:2)){pairs=[];status('Do gry potrzeba co najmniej '+(2)+' różnych słówek i tłumaczeń w wybranym zestawie i kategorii.');return;}
     worldRewardId=window.newWorldEventId?.();sessionOwner=account.userId;sessionLanguage=activeLanguage;startedAt=Date.now();
     window.openActivityFocus?.('games',names[kind],true,kind);
     status('Grasz: '+names[kind]+(endless?' · Endless. Pula: ':'. W tej grze: ')+pairs.length+' słówek'+(!endless && pairs.length<count?' (tyle jest dostępnych)':'')+'.');
     updateGameControls();
     if(kind==='dice'){window.TooweeMagicDice.start(pairs,{owner:sessionOwner,language:sessionLanguage,size:el('magicDiceSize').value,quota:el('magicDiceQuota').value,direction:el('gameDirection').value,classroomPlayers:el('magicDiceClassroomPlayers').hidden?null:[...el('magicDicePlayerNames').querySelectorAll('input')].map((input,i)=>input.value.trim()||'Gracz '+(i+1)),onFinish:finish});}
     else if(kind==='falling'){if(window.TooweeFalling)window.TooweeFalling.start(pairs,{owner:sessionOwner,language:sessionLanguage,direction:el('gameDirection').value,speed:el('fallSpeed').value,mode:el('fallMode').value,onFinish:finish});else status('Odśwież stronę, aby wczytać grę.');}
-    else if(kind==='escape'){if(window.TooweeEscape)window.TooweeEscape.start(pairs,{owner:sessionOwner,language:sessionLanguage,direction:el('gameDirection').value,onFinish:finish});else status('Odśwież stronę, aby wczytać escape room.');}
     else if(kind==='match'){el('gameMatch').hidden=false;renderColumn('gameWords',shuffle(pairs),'left');renderColumn('gameTranslations',shuffle(pairs),'right');el('gameScore').textContent='Pary: 0 / '+pairs.length;}
     else if(kind==='memory'){el('gameMemory').hidden=false;deck=shuffle(pairs.flatMap(word=>[{word,side:'target'},{word,side:'polish'}]));renderMemory();el('gameScore').textContent='Pary: 0 / '+pairs.length;}
     else {el('gameQuiz').hidden=false;questions=shuffle(pairs);renderQuestion();}
   }
   for(const key of Object.keys(names))el('gameType-'+key).onclick=()=>{kind=key;resetGame();if(!(window.tooweeView==='teacher'&&window.tooweeTeacherGameContext))window.openActivityFocus?.('games',names[kind],false,kind);};
   for(const id of ['gameFolder','gameCount','gameDirection','gameImageSide','gameReading','fallSpeed','fallMode','magicDiceSize','magicDiceQuota'])el(id).onchange=resetGame;
-  el('teacherEndGameNow').onclick=()=>{if(finished){window.openGamesLobby();return;}if(window.tooweeView!=='teacher'||!inSession())return;if(kind==='dice'){window.TooweeMagicDice.finish('Nauczyciel zakończył grę.');return;}if(kind==='falling'){window.TooweeFalling.finish();return;}if(kind==='escape'){window.TooweeEscape.finish();return;}if(hideTimer!==null){clearTimeout(hideTimer);hideTimer=null;}const summary=['match','memory'].includes(kind)?'Dopasowane pary: '+matched.size+' / '+pairs.length+' · Próby: '+attempts+' · Nietrafione próby: '+(attempts-matched.size):'Poprawne: '+score+' · Błędne: '+(attempts-score)+' · Odpowiedzi: '+attempts+' / '+questions.length;finish('Nauczyciel zakończył grę. '+summary+'.');};
+  el('teacherEndGameNow').onclick=()=>{if(finished){window.openGamesLobby();return;}if(window.tooweeView!=='teacher'||!inSession())return;if(kind==='dice'){window.TooweeMagicDice.finish('Nauczyciel zakończył grę.');return;}if(kind==='falling'){window.TooweeFalling.finish();return;}if(hideTimer!==null){clearTimeout(hideTimer);hideTimer=null;}const summary=['match','memory'].includes(kind)?'Dopasowane pary: '+matched.size+' / '+pairs.length+' · Próby: '+attempts+' · Nietrafione próby: '+(attempts-matched.size):'Poprawne: '+score+' · Błędne: '+(attempts-score)+' · Odpowiedzi: '+attempts+' / '+questions.length;finish('Nauczyciel zakończył grę. '+summary+'.');};
   el('startGame').onclick=startGame;el('replayGame').onclick=startGame;
   el('nextGameQuestion').onclick=()=>{if(['quiz','write'].includes(kind) && inSession() && answered && questionIndex<questions.length-1){questionIndex++;renderQuestion();}};
   el('gameWriteForm').onsubmit=checkWritten;

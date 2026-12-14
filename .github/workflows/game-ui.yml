@@ -4,6 +4,8 @@ on:
     paths:
       - '*game*'
       - 'saper*'
+      - 'pictionary*'
+      - 'tests/pictionary.test.cjs'
       - 'activity-focus.*'
       - 'sophie-live.*'
       - 'collections.*'
@@ -51,6 +53,8 @@ jobs:
         run: node tests/clear-game-setup.test.cjs && node tests/shared-live-setup.test.cjs && node tests/sbh-unified-setup.test.cjs
       - name: Saper classroom rules and setup
         run: node tests/saper.test.cjs
+      - name: Pictionary classroom and online rounds
+        run: node tests/pictionary.test.cjs
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Shared viewport geometry and screenshots

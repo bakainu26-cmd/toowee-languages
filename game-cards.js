@@ -9,7 +9,7 @@
  memory:['Memory','assets/game-icons/memory.webp'],
  quiz:['Quiz','assets/game-icons/quiz.webp'],
  write:['Wpisz odpowiedź','assets/game-icons/write.webp'],
- escape:['Escape room','assets/game-icons/escape.webp'],
+ pictionary:['Pictionary','assets/game-icons/write.webp'],
  falling:['Spadające słówka','assets/game-icons/falling.webp'],
  sbh:['Miecze, Bomby i Serduszka','assets/game-icons/sbh.webp'],
  board:['Plansza pytań','assets/sofi-book.webp'],

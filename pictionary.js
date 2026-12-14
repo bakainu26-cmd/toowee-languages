@@ -1,0 +1,484 @@
+'use strict';
+(() => {
+  const node = (tag, text, className) => {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  };
+  const button = (text, click) => {
+    const control = node('button', text);
+    control.type = 'button';
+    control.onclick = click;
+    return control;
+  };
+  const field = (parent, label, control) => {
+    const wrapper = node('label', label);
+    wrapper.append(control);
+    parent.append(wrapper);
+    return control;
+  };
+  const normalize = word => word.trim().replace(/\s+/g, ' ').toLowerCase();
+  const instructions = 'Rysujący wybiera jedno z trzech haseł. Pozostali wpisują odpowiedzi na czacie lub zgadują na głos. Pierwsza poprawna odpowiedź daje punkt i kończy rundę.';
+  const colors = ['#302541','#a03570','#db3e4d','#ec8b30','#e7ca30','#26835e','#346cce','#874fbd'];
+  const dialog = node('dialog', undefined, 'pictionary-dialog');
+  dialog.setAttribute('aria-label', 'Pictionary');
+  document.body.append(dialog);
+  let account, state, classroom, interval, session = 0, readPending = false, busy = false, status, timer, canvas, pen, pendingStroke, queue = [], sceneKey = '';
+  let strokeRequest;
+  let ink = colors[0], thickness = 5, paintFrame = 0;
+  const open = () => { if (!dialog.open) dialog.showModal(); };
+  function reset() {
+    session++;
+    clearInterval(interval);
+    cancelAnimationFrame(paintFrame);
+    paintFrame = 0;
+    state = classroom = canvas = pen = pendingStroke = null;
+    queue = [];
+    readPending = busy = false;
+    strokeRequest = null;
+    sceneKey = '';
+    dialog.replaceChildren();
+    dialog.classList.remove('tw-online');
+    delete dialog._lobby;
+  }
+  dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
+  window.addEventListener('toowee-account', event => {
+    if (dialog.open) dialog.close();
+    reset();
+    account = event.detail;
+    const code = new URLSearchParams(location.search).get('pictionary');
+    if (/^P[0-9A-F]{8}$/i.test(code || '')) joinScreen(code.toUpperCase());
+  });
+  const secondsLeft = () => state?.deadline ? Math.max(0, Math.ceil((Date.parse(state.deadline)-Date.now())/1000)) : 0;
+  const drawer = () => state.players.find(player=>player.id===state.drawer);
+  function guestToken(code) {
+    const key = 'toowee-pictionary:' + code;
+    let previous;
+    try { previous = localStorage.getItem(key); } catch {}
+    if (/^[a-f0-9]{64}$/.test(previous || '')) return previous;
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const value = Array.from(bytes, n=>n.toString(16).padStart(2,'0')).join('');
+    try { localStorage.setItem(key,value); } catch {}
+    return value;
+  }
+  const tokens = new Map();
+  async function rpc(action, payload) {
+    if (!account?.client) throw Error('Połączenie z TooWee jest jeszcze wczytywane.');
+    if (payload.code && !account.userId) {
+      if (!tokens.has(payload.code)) tokens.set(payload.code,guestToken(payload.code));
+      payload = {...payload,token:tokens.get(payload.code)};
+    }
+    const result = await account.client.rpc('toowee_pictionary',{action,payload});
+    if (result.error) {
+      if (result.error.code==='PGRST202') throw Error('Pokój online wymaga jednorazowej konfiguracji bazy.');
+      throw Error(result.error.message);
+    }
+    return result.data;
+  }
+  function sample(words) {
+    const pool = [...words];
+    for (let index=pool.length-1;index>0;index--) {
+      const pick = Math.floor(Math.random()*(index+1));
+      [pool[pick],pool[index]]=[pool[index],pool[pick]];
+    }
+    return pool.slice(0,3);
+  }
+  function startClassroom(words, names, rounds, seconds) {
+    reset();
+    classroom = {words};
+    const players=names.map((name,index)=>({id:String(index),name,points:0}));
+    state={players,seconds,total:names.length*rounds,turn:0,host:true};
+    nextClassroom();
+    watch();
+    open();
+  }
+  function nextClassroom() {
+    if (state.turn===state.total) { state.phase='finished';state.deadline=null;return; }
+    state.turn++;
+    Object.assign(state,{phase:'handoff',drawer:state.players[(state.turn-1)%state.players.length].id,
+      answer:null, choices:sample(classroom.words),strokes:[],messages:[],deadline:null});
+  }
+  function awardClassroom(id) {
+    const player=state.players.find(item=>item.id===id && item.id!==state.drawer);
+    if (!player) return;
+    player.points++;
+    state.messages.push({name:player.name,text:'Zdobywa punkt!'});
+    state.phase='result';
+    state.deadline=null;
+  }
+  function applyLocal(action, payload) {
+    switch(action) {
+      case 'ready': state.phase='choose';break;
+      case 'choose': state.answer=state.choices[payload.choice];state.phase='draw';state.deadline=new Date(Date.now()+state.seconds*1000).toISOString();break;
+      case 'stroke': if(secondsLeft())state.strokes.push(payload.stroke);break;
+      case 'clear': state.strokes=[];break;
+      case 'award': if(secondsLeft())awardClassroom(payload.player);break;
+      case 'guess': {
+        if(!secondsLeft())break;
+        const player=state.players.find(p=>p.id===payload.player&&p.id!==state.drawer);
+        if(!player)break;
+        if(normalize(payload.text)===normalize(state.answer))awardClassroom(player.id);
+        else state.messages.push({name:player.name,text:payload.text});
+        break;
+      }
+      case 'skip': state.phase='result';state.deadline=null;break;
+      case 'next': nextClassroom();break;
+      case 'finish': state.phase='finished';state.deadline=null;break;
+    }
+  }
+  function acceptState(next) {
+    if (state && (state.turn!==next.turn || state.phase!==next.phase)) {
+      pen=null;pendingStroke=null;queue=[];
+    }
+    state=next;
+    render();
+  }
+  async function act(action, payload={}) {
+    if (classroom) {applyLocal(action,payload);render();return;}
+    const version=session;
+    const next=await rpc(action,{...payload,code:state.code,turn:state.turn});
+    if(version===session)acceptState(next);
+  }
+  async function controls(action,payload={}) {
+    if(busy)return;
+    const version=session;
+    busy=true;
+    try{await act(action,payload);}catch(error){if(version===session&&status)status.textContent=error.message;throw error;}
+    finally{if(version===session)busy=false;}
+  }
+  async function afterStroke(action,payload) {
+    const version=session, turn=state?.turn, phase=state?.phase;
+    if (strokeRequest) await strokeRequest;
+    if (version===session&&turn===state?.turn&&phase===state?.phase) await controls(action,payload);
+  }
+  function move(action,payload) {void afterStroke(action,payload).catch(()=>{});}
+  async function poll() {
+    updateTimer();
+    if(!state||classroom||busy||readPending||state.phase==='finished')return;
+    if(queue.length){
+      const stroke=queue.shift();
+      pendingStroke=stroke;
+      const request=controls('stroke',{stroke}).catch(()=>{});
+      strokeRequest=request;
+      await request;
+      if(strokeRequest===request)strokeRequest=null;
+      if(pendingStroke===stroke){pendingStroke=null;paint();}
+      return;
+    }
+    const version=session, before=state;
+    readPending=true;
+    try {
+      const next=await rpc('read',{code:state.code});
+      if(version===session&&!busy&&before===state)acceptState(next);
+    } catch(error){if(version===session&&status)status.textContent=error.message;}
+    finally{if(version===session)readPending=false;}
+  }
+  function watch() {clearInterval(interval);interval=setInterval(()=>void poll(),450);render();}
+  async function leave() {
+    if (state?.host&&!classroom&&state.phase!=='finished'){
+      try{await afterStroke('finish');}catch{return;}
+    }
+    dialog.close();
+  }
+  dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)void leave();});
+  function joinScreen(code) {
+    reset();
+    const form=node('form',undefined,'pictionary-join');
+    const input=field(form,'Pseudonim',node('input'));input.required=true;input.maxLength=32;
+    const submit=node('button','Dołącz');submit.type='submit';
+    status=node('p');status.setAttribute('role','status');
+    form.append(submit,status);
+    form.onsubmit=async event=>{
+      event.preventDefault();submit.disabled=true;
+      try{await join(code,input.value);}catch(error){status.textContent=error.message;submit.disabled=false;}
+    };
+    dialog.append(node('h2','Pictionary'),node('p','Pokój '+code),form,button('Zamknij',()=>dialog.close()));
+    open();
+  }
+  async function join(code,name) {
+    const version=session;
+    const next=await rpc('join',{code,name});
+    if (version!==session) return;
+    reset();state=next;watch();open();
+  }
+  function updateTimer() {
+    if(!timer||!state)return;
+    if(state.phase!=='draw'){timer.textContent='';return;}
+    const left=secondsLeft();
+    timer.textContent=left ? left+' s' : 'Czas minął';
+    const answer=dialog.querySelector('.pictionary-timeout-answer');
+    if(answer){answer.hidden=left>0||!state.answer;answer.textContent=state.answer?'Hasło: '+state.answer:'';}
+    dialog.querySelector('.pictionary-next')?.toggleAttribute('hidden',left>0);
+    dialog.querySelector('.pictionary-award')?.toggleAttribute('hidden',left===0);
+    dialog.querySelector('.pictionary-guess')?.toggleAttribute('hidden',left===0);
+    if(!left && canvas)canvas.dataset.writable='false';
+  }
+  function paint() {
+    if(!canvas||!state)return;
+    if(paintFrame)return;
+    paintFrame=requestAnimationFrame(()=>{
+      paintFrame=0;
+      if(!canvas||!state)return;
+      const ctx=canvas.getContext('2d');
+      const {width,height}=canvas;
+      ctx.clearRect(0,0,width,height);
+      for(const stroke of [...state.strokes,...(pendingStroke?[pendingStroke]:[]),...queue,...(pen?[pen]:[])]){
+        const [first,...rest]=stroke.points;
+        ctx.strokeStyle=stroke.color;ctx.fillStyle=stroke.color;ctx.lineWidth=stroke.width;
+        ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+        if(rest.length){
+          ctx.moveTo(first[0]*width,first[1]*height);
+          for(const [x,y] of rest)ctx.lineTo(x*width,y*height);
+          ctx.stroke();
+        }else{
+          ctx.arc(first[0]*width,first[1]*height,stroke.width/2,0,Math.PI*2);ctx.fill();
+        }
+      }
+    });
+  }
+  function flushPen(continueStroke=false) {
+    if(!pen)return;
+    const stroke=pen;
+    const last=stroke.points.at(-1);
+    pen=continueStroke?{...stroke,points:[last]}:null;
+    if(classroom){state.strokes.push(stroke);}
+    else if(queue.length<30){queue.push(stroke);void poll();}
+    paint();
+  }
+  function board(parent, canDraw) {
+    const toolbar=node('div',undefined,'pictionary-tools');
+    const palette=node('div',undefined,'pictionary-palette');palette.setAttribute('role','group');palette.setAttribute('aria-label','Kolor pisaka');
+    const names=['Ciemny fiolet','Różowy','Czerwony','Pomarańczowy','Żółty','Zielony','Niebieski','Jasny fiolet'];
+    for(const [index,color] of colors.entries()){
+      const swatch=button('',()=>{ink=color;for(const b of palette.children)b.setAttribute('aria-pressed',String(b===swatch));});
+      swatch.style.backgroundColor=color;swatch.setAttribute('aria-label',names[index]);swatch.setAttribute('aria-pressed',String(ink===color));palette.append(swatch);
+    }
+    toolbar.append(node('strong','Pisak'),palette);
+    const width=node('input');width.type='range';width.min=1;width.max=24;width.value=thickness;width.oninput=()=>{thickness=Number(width.value);};
+    field(toolbar,'Grubość',width);
+    toolbar.append(button('Wyczyść tablicę',()=>{if(secondsLeft()){queue=[];pen=null;move('clear');}}));
+    if(canDraw)parent.append(toolbar);
+    canvas=node('canvas');canvas.width=960;canvas.height=600;canvas.setAttribute('aria-label','Tablica do rysowania');canvas.dataset.writable=String(canDraw&&secondsLeft()>0);
+    const point=event=>{
+      const bounds=canvas.getBoundingClientRect();
+      return [Math.max(0,Math.min(1,(event.clientX-bounds.left)/bounds.width)),Math.max(0,Math.min(1,(event.clientY-bounds.top)/bounds.height))].map(n=>Math.round(n*10000)/10000);
+    };
+    if(canDraw) {
+      let pointer;
+      canvas.onpointerdown=event=>{
+        if(pointer!==undefined||event.button!==0||!secondsLeft())return;
+        pointer=event.pointerId;
+        canvas.setPointerCapture(pointer);
+        pen={color:ink,width:thickness,points:[point(event)]};
+        paint();
+      };
+      canvas.onpointermove=event=>{
+        if(!pen||event.pointerId!==pointer||!secondsLeft())return;
+        pen.points.push(point(event));
+        if(pen.points.length>=12)flushPen(true);
+        paint();
+      };
+      canvas.onpointerup=canvas.onpointercancel=event=>{
+        if(event.pointerId!==pointer)return;
+        pointer=undefined;
+        if(secondsLeft())flushPen();
+        else {pen=null;paint();}
+      };
+    }
+    parent.append(canvas);paint();
+  }
+  function playersSelect(parent, label) {
+    const select=field(parent,label,node('select'));
+    for(const player of state.players.filter(p=>p.id!==state.drawer))select.add(new Option(player.name,player.id));
+    return select;
+  }
+  function refreshChat(){
+    const log=dialog.querySelector('.pictionary-messages'),scores=dialog.querySelector('.pictionary-scores');
+    if(log){
+      const signature=JSON.stringify(state.messages);
+      if(log.dataset.signature!==signature){
+        log.dataset.signature=signature;
+        log.replaceChildren(...state.messages.map(message=>node('li',message.name+': '+message.text)));
+        log.scrollTop=log.scrollHeight;
+      }
+    }
+    if(scores){
+      const signature=JSON.stringify(state.players);
+      if(scores.dataset.signature!==signature){
+        scores.dataset.signature=signature;
+        scores.replaceChildren(...[...state.players].sort((a,b)=>b.points-a.points).map(p=>node('li',p.name+' · '+p.points+' pkt')));
+      }
+    }
+  }
+  function render() {
+    if(state.phase==='lobby'){
+      const link=new URL(location.pathname,location.origin);link.searchParams.set('pictionary',state.code);
+      window.TooWeeOnlineLobby.render(dialog,{kind:'pictionary',title:'Pictionary',code:state.code,link:link.href,
+        players:state.players,me:state.me,host:state.host,mode:'Rysowanie na zmianę · '+state.seconds+' s na rundę',
+        instructions,disabled:state.players.length<2,close:leave,start:state.host?()=>controls('start'):undefined});
+      return;
+    }
+    const nextKey=[state.phase,state.turn,state.me,Boolean(classroom)].join(':');
+    if(sceneKey===nextKey){refreshChat();updateTimer();paint();return;}
+    sceneKey=nextKey;canvas=null;
+    dialog.classList.remove('tw-online');dialog.replaceChildren();
+    const header=node('header',undefined,'pictionary-header');
+    const actions=node('div');
+    const help=node('p',instructions);help.hidden=true;
+    timer=node('strong');timer.className='pictionary-timer';
+    actions.append(button('Jak grać?',()=>{help.hidden=!help.hidden;}),button('Wyjdź',()=>void leave()));
+    header.append(node('h2','Pictionary'),node('span','Runda '+state.turn+' / '+state.total),timer,actions);
+    status=node('p',undefined,'pictionary-status');status.setAttribute('role','status');
+    const layout=node('div',undefined,'pictionary-layout'),main=node('div',undefined,'pictionary-board'),side=node('aside',undefined,'pictionary-sidebar');
+    layout.append(main,side);dialog.append(header,help,layout,status);
+    const canDraw=Boolean(classroom)||Boolean(state.me&&state.me===state.drawer);
+    const canAdvance=state.host||canDraw;
+    if(state.phase==='handoff'){
+      main.append(node('h3','Przekaż urządzenie: '+drawer().name),node('p','Gdy urządzenie będzie już u rysującego, może odsłonić swoje trzy hasła.'),button('Mam urządzenie · pokaż słowa',()=>move('ready')));
+    }else if(state.phase==='choose'){
+      main.append(node('h3',canDraw?'Wybierz hasło do narysowania':drawer().name+' wybiera hasło'));
+      if(canDraw){const choices=node('div',undefined,'pictionary-choices');state.choices.forEach((word,choice)=>choices.append(button(word,()=>move('choose',{choice}))));main.append(choices);}
+    }else if(state.phase==='finished'){
+      main.append(node('h3','Koniec gry'),button('Zamknij',()=>dialog.close()));
+    }else{
+      const heading=node('h3',state.phase==='result'?'Hasło: '+(state.answer||'runda pominięta'):'Rysuje '+drawer().name);
+      main.append(heading);
+      if(state.phase==='draw')main.append(node('p',undefined,'pictionary-timeout-answer'));
+      if(canDraw&&!classroom&&state.phase==='draw')main.append(node('p','Twoje hasło: '+state.answer));
+      board(main,canDraw&&state.phase==='draw');
+      if(canAdvance){
+        const next=button('Następna runda',()=>move('next'));next.className='pictionary-next';main.append(next);
+      }
+    }
+    if(canAdvance&&['choose','draw'].includes(state.phase))main.append(button('Pomiń rundę',()=>move('skip')));
+    if(classroom&&state.phase!=='finished')main.append(button('Zakończ grę',()=>move('finish')));
+    if(state.phase==='draw'&&canDraw){
+      const oral=node('form',undefined,'pictionary-award');const select=playersSelect(oral,'Kto odgadł na głos?');
+      oral.append(node('button','Przyznaj punkt'));oral.onsubmit=event=>{event.preventDefault();move('award',{player:select.value});};side.append(oral);
+    }
+    if(['draw','result'].includes(state.phase)){
+      side.append(node('h3','Czat'));
+      const log=node('ul',undefined,'pictionary-messages');log.setAttribute('aria-live','polite');side.append(log);
+      if(state.phase==='draw'&&(classroom||(state.me&&state.me!==state.drawer))){
+        const form=node('form',undefined,'pictionary-guess');
+        const player=classroom?playersSelect(form,'Kto odpowiada?'):null;
+        const guess=field(form,'Twoja odpowiedź',node('input'));guess.required=true;guess.maxLength=160;guess.autocomplete='off';
+        form.append(node('button','Wyślij'));
+        form.onsubmit=async event=>{
+          event.preventDefault();
+          if(!secondsLeft()||!guess.value.trim())return;
+          try{await afterStroke('guess',{text:guess.value.trim(),player:player?.value});guess.value='';}catch{}
+        };
+        side.append(form);
+      }
+    }
+    side.append(node('h3','Punkty'),node('ol',undefined,'pictionary-scores'));
+    refreshChat();updateTimer();
+  }
+  function configure(host,context) {
+    let ctx=context;
+    const form=node('form',undefined,'pictionary-setup');
+    const lang=field(form,'Język',node('select'));
+    for(const [value,label] of [['Japanese','Japoński'],['English','Angielski'],['Spanish','Hiszpański']])lang.add(new Option(label,value));
+    lang.value=ctx.lang;
+    const scope=field(form,'Lista słówek',node('select'));
+    const mode=context.deliveryMode==='online'?'online':'classroom';
+    const rounds=field(form,'Kolejki rysowania na osobę',node('input'));
+    rounds.type='number';rounds.min=1;rounds.max=5;rounds.value=1;rounds.required=true;
+    const duration=field(form,'Sekundy na rundę',node('input'));
+    duration.type='number';duration.min=15;duration.max=180;duration.value=60;duration.required=true;
+    const names=mode==='classroom'?field(form,'Imiona graczy, po jednym w wierszu',node('textarea')):null;
+    if(names){names.rows=3;names.placeholder='Ania\nKuba';names.required=true;}
+    const wordsEditor=node('details',undefined,'pictionary-word-picker');
+    const choices=node('div',undefined,'pictionary-word-options'),filter=node('input');filter.type='search';filter.placeholder='Szukaj słówka';filter.setAttribute('aria-label','Szukaj słówka do gry');
+    const wordHeading=node('summary','Wybierz konkretne słowa');
+    wordsEditor.append(wordHeading,filter,choices);
+    const footerNotice=node('p');footerNotice.setAttribute('role','status');
+    const submit=node('button',mode==='online'?'Utwórz pokój':'Rozpocznij grę');submit.type='submit';
+    form.append(wordsEditor,submit,footerNotice);host.append(form);
+    let excluded=new Set(), priorScope='', revision=0;
+    const fixed=Boolean(ctx.source_locked||ctx.list_id||ctx.exerciseSet||ctx.exercise_set_id);
+    const scoped=()=>{
+      const value=scope.value;
+      let ids=window.tooweeScopeSetIds?.(value,ctx)||null;
+      if(value.startsWith('set:'))ids=new Set([value.slice(4)]);
+      if(value.startsWith('folder:'))ids=new Set((ctx.sets||[]).filter(s=>s.folder_id===value.slice(7)).map(s=>s.id));
+      const distinct=new Set();
+      return ctx.words.filter(w=>{
+        const word=String(w.word||'').trim(),key=normalize(word);
+        if(!key||word.length>160||(w.lang&&w.lang!==lang.value)||(ids&&!ids.has(w.folder_id))||distinct.has(key))return false;
+        distinct.add(key);return true;
+      });
+    };
+    function update() {
+      if(scope.value!==priorScope){excluded.clear();priorScope=scope.value;}
+      const pool=scoped(), count=pool.filter(w=>!excluded.has(normalize(w.word))).length;
+      wordHeading.textContent='Wybierz konkretne słowa · '+count+' / '+pool.length;
+      submit.disabled=count<3||count>500;
+      footerNotice.textContent=count<3?'Wybierz co najmniej 3 różne słowa.':count>500?'Wybierz najwyżej 500 słów.':'';
+      if(!wordsEditor.open)return;
+      choices.replaceChildren();
+      const query=normalize(filter.value);
+      const visible=pool.filter(w=>!query||normalize(w.word+' '+(w.translation||'')).includes(query));
+      choices.append(button('Zaznacz wyniki',()=>{for(const w of visible)excluded.delete(normalize(w.word));update();}),
+        button('Odznacz wyniki',()=>{for(const w of visible)excluded.add(normalize(w.word));update();}));
+      for(const w of visible){
+        const key=normalize(w.word),box=node('input');box.type='checkbox';box.checked=!excluded.has(key);
+        const label=field(choices,w.word+(w.translation?' · '+w.translation:''),box).parentElement;
+        box.onchange=()=>{
+          if(box.checked)excluded.delete(key);else excluded.add(key);
+          const selected=pool.length-excluded.size;
+          wordHeading.textContent='Wybierz konkretne słowa · '+selected+' / '+pool.length;
+          submit.disabled=selected<3||selected>500;
+          footerNotice.textContent=selected<3?'Wybierz co najmniej 3 różne słowa.':selected>500?'Wybierz najwyżej 500 słów.':'';
+        };
+        label.classList.add('pictionary-word-option');
+      }
+    }
+    function ranges() {
+      scope.replaceChildren(new Option(fixed?(ctx.source_name||ctx.name||'Wybrany zestaw'):'Wszystkie słówka','all'));
+      for(const f of ctx.folders||[])if(!f.lang||f.lang===lang.value)scope.add(new Option('Folder: '+f.name,'folder:'+f.id));
+      for(const s of ctx.sets||[])if(!s.lang||s.lang===lang.value)scope.add(new Option('Lista: '+s.name,'set:'+s.id));
+      excluded.clear();update();
+    }
+    async function changeLanguage(){
+      const ticket=++revision;
+      submit.disabled=true;
+      const next=await(ctx.profile_id?window.getStudentGameMaterials(ctx.profile_id,lang.value):window.getTeacherGameMaterials(lang.value));
+      if(ticket!==revision||!form.isConnected)return;
+      ctx={...ctx,...next};ranges();
+    }
+    lang.onchange=()=>void changeLanguage().catch(error=>footerNotice.textContent=error.message);
+    scope.addEventListener('change',update);filter.oninput=update;wordsEditor.ontoggle=update;
+    if(fixed){lang.disabled=true;scope.disabled=true;}
+    ranges();
+    const mounted=window.mountTooWeeGameForm?.({host,form,kind:'pictionary',title:'Pictionary',context:ctx,language:lang,scope,submit,
+      getWords:scoped,getContext:()=>ctx,sourceFields:[lang.parentElement,scope.parentElement],onLanguage:changeLanguage});
+    if(mounted){
+      mounted.root.querySelector('.toowee-materials')?.append(wordsEditor);
+      mounted.root.querySelector('.toowee-setup-footer')?.append(footerNotice);
+      const settings=mounted.root.querySelector('.toowee-advanced');
+      if(settings)settings.open=true;
+    }
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const words=scoped().filter(w=>!excluded.has(normalize(w.word))).map(w=>w.word.trim());
+      if(words.length<3||words.length>500||submit.disabled)return;
+      const players=names?.value.split('\n').map(n=>n.trim()).filter(Boolean);
+      if(players&&(players.length<2||players.length>24||new Set(players.map(normalize)).size!==players.length||players.some(n=>n.length>32))){
+        footerNotice.textContent='Wpisz od 2 do 24 różnych imion (do 32 znaków każde).';return;
+      }
+      if(mode==='classroom'){startClassroom(words,players,Number(rounds.value),Number(duration.value));return;}
+      submit.disabled=true;
+      const version=session;
+      try{
+        const next=await rpc('create',{words,rounds:Number(rounds.value),seconds:Number(duration.value)});
+        if(version!==session||!form.isConnected)return;
+        reset();state=next;watch();open();
+      }catch(error){footerNotice.textContent=error.message;}
+      finally{submit.disabled=false;}
+    };
+  }
+  window.TooWeePictionary={configure,join};
+})();
