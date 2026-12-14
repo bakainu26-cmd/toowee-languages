@@ -39,7 +39,7 @@
     strokeRequest = null;
     sceneKey = '';
     dialog.replaceChildren();
-    dialog.classList.remove('tw-online','pictionary-play');
+    dialog.classList.remove('tw-online','pictionary-play','pictionary-join-screen','tw-game-join');
     delete dialog._lobby;
     delete dialog.dataset.dialogLayout;
     delete dialog.dataset.dismissible;
@@ -179,8 +179,11 @@
   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)void leave();});
   function joinScreen(code) {
     reset();
+    dialog.classList.add('tw-game-join','pictionary-join-screen');
+    dialog.dataset.dialogLayout='viewport';
+    dialog.dataset.dismissible='false';
     const form=node('form',undefined,'pictionary-join');
-    const input=field(form,'Pseudonim',node('input'));input.required=true;input.maxLength=32;
+    const input=field(form,'Pseudonim',node('input'));input.required=true;input.maxLength=32;input.autocomplete='nickname';
     const submit=node('button','Dołącz');submit.type='submit';
     status=node('p');status.setAttribute('role','status');
     form.append(submit,status);
@@ -188,7 +191,12 @@
       event.preventDefault();submit.disabled=true;
       try{await join(code,input.value);}catch(error){status.textContent=error.message;submit.disabled=false;}
     };
-    dialog.append(node('h2','Pictionary'),node('p','Pokój '+code),form,button('Zamknij',()=>dialog.close()));
+    const heading=node('div',undefined,'pictionary-join-heading');
+    const title=node('h2','Pictionary');
+    const close=button('×',()=>dialog.close());
+    close.setAttribute('aria-label','Zamknij okno');
+    heading.append(title,close);
+    dialog.append(heading,node('p','Pokój '+code),form);
     open();
   }
   async function join(code,name) {
