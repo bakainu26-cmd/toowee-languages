@@ -20,7 +20,7 @@
   };
   const normalize = word => word.trim().replace(/\s+/g, ' ').toLowerCase();
   const instructions = 'Rysujący wybiera jedno z trzech haseł. Pozostali wpisują odpowiedzi na czacie lub zgadują na głos. Pierwsza poprawna odpowiedź daje punkt i kończy rundę.';
-  const colors = ['#302541','#a03570','#db3e4d','#ec8b30','#e7ca30','#26835e','#346cce','#874fbd'];
+  const colors = ['#151515','#ffffff','#808080','#8b572a','#de252d','#ff861c','#ffcf29','#23a253','#43c4dc','#3074db','#242b71','#884bb7','#e978a5','#e9c9a9'];
   const dialog = node('dialog', undefined, 'pictionary-dialog');
   dialog.setAttribute('aria-label', 'Pictionary');
   document.body.append(dialog);
@@ -39,8 +39,11 @@
     strokeRequest = null;
     sceneKey = '';
     dialog.replaceChildren();
-    dialog.classList.remove('tw-online');
+    dialog.classList.remove('tw-online','pictionary-play');
     delete dialog._lobby;
+    delete dialog.dataset.dialogLayout;
+    delete dialog.dataset.dismissible;
+    dialog.removeAttribute('style');
   }
   dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
   window.addEventListener('toowee-account', event => {
@@ -113,15 +116,7 @@
       case 'choose': state.answer=state.choices[payload.choice];state.phase='draw';state.deadline=new Date(Date.now()+state.seconds*1000).toISOString();break;
       case 'stroke': if(secondsLeft())state.strokes.push(payload.stroke);break;
       case 'clear': state.strokes=[];break;
-      case 'award': if(secondsLeft())awardClassroom(payload.player);break;
-      case 'guess': {
-        if(!secondsLeft())break;
-        const player=state.players.find(p=>p.id===payload.player&&p.id!==state.drawer);
-        if(!player)break;
-        if(normalize(payload.text)===normalize(state.answer))awardClassroom(player.id);
-        else state.messages.push({name:player.name,text:payload.text});
-        break;
-      }
+      case 'award': if(state.phase==='draw')awardClassroom(payload.player);break;
       case 'skip': state.phase='result';state.deadline=null;break;
       case 'next': nextClassroom();break;
       case 'finish': state.phase='finished';state.deadline=null;break;
@@ -204,13 +199,15 @@
   }
   function updateTimer() {
     if(!timer||!state)return;
-    if(state.phase!=='draw'){timer.textContent='';return;}
+    if(state.phase!=='draw'){timer.textContent=state.phase==='choose'||state.phase==='handoff'?state.seconds+' s':'—';return;}
     const left=secondsLeft();
-    timer.textContent=left ? left+' s' : 'Czas minął';
+    timer.textContent=left ? left+' s' : '0 s';
     const answer=dialog.querySelector('.pictionary-timeout-answer');
-    if(answer){answer.hidden=left>0||!state.answer;answer.textContent=state.answer?'Hasło: '+state.answer:'';}
+    if(answer)answer.textContent=!left?'Czas minął'+(state.answer?' · Hasło: '+state.answer:''):'';
     dialog.querySelector('.pictionary-next')?.toggleAttribute('hidden',left>0);
-    dialog.querySelector('.pictionary-award')?.toggleAttribute('hidden',left===0);
+    const next=dialog.querySelector('.pictionary-next');
+    if(next)next.textContent='Dalej bez punktu';
+    dialog.querySelector('.pictionary-tools')?.querySelectorAll('button,input').forEach(control=>{control.disabled=left===0;});
     dialog.querySelector('.pictionary-guess')?.toggleAttribute('hidden',left===0);
     if(!left && canvas)canvas.dataset.writable='false';
   }
@@ -221,6 +218,7 @@
       paintFrame=0;
       if(!canvas||!state)return;
       const ctx=canvas.getContext('2d');
+      if(!ctx)return;
       const {width,height}=canvas;
       ctx.clearRect(0,0,width,height);
       for(const stroke of [...state.strokes,...(pendingStroke?[pendingStroke]:[]),...queue,...(pen?[pen]:[])]){
@@ -246,10 +244,10 @@
     else if(queue.length<30){queue.push(stroke);void poll();}
     paint();
   }
-  function board(parent, canDraw) {
+  function board(parent, isArtist, canDraw) {
     const toolbar=node('div',undefined,'pictionary-tools');
     const palette=node('div',undefined,'pictionary-palette');palette.setAttribute('role','group');palette.setAttribute('aria-label','Kolor pisaka');
-    const names=['Ciemny fiolet','Różowy','Czerwony','Pomarańczowy','Żółty','Zielony','Niebieski','Jasny fiolet'];
+    const names=['Czarny','Biały','Szary','Brązowy','Czerwony','Pomarańczowy','Żółty','Zielony','Turkusowy','Niebieski','Granatowy','Fioletowy','Różowy','Beżowy'];
     for(const [index,color] of colors.entries()){
       const swatch=button('',()=>{ink=color;for(const b of palette.children)b.setAttribute('aria-pressed',String(b===swatch));});
       swatch.style.backgroundColor=color;swatch.setAttribute('aria-label',names[index]);swatch.setAttribute('aria-pressed',String(ink===color));palette.append(swatch);
@@ -258,7 +256,7 @@
     const width=node('input');width.type='range';width.min=1;width.max=24;width.value=thickness;width.oninput=()=>{thickness=Number(width.value);};
     field(toolbar,'Grubość',width);
     toolbar.append(button('Wyczyść tablicę',()=>{if(secondsLeft()){queue=[];pen=null;move('clear');}}));
-    if(canDraw)parent.append(toolbar);
+    if(isArtist){toolbar.inert=!canDraw;parent.append(toolbar);}
     canvas=node('canvas');canvas.width=960;canvas.height=600;canvas.setAttribute('aria-label','Tablica do rysowania');canvas.dataset.writable=String(canDraw&&secondsLeft()>0);
     const point=event=>{
       const bounds=canvas.getBoundingClientRect();
@@ -313,6 +311,7 @@
   }
   function render() {
     if(state.phase==='lobby'){
+      dialog.classList.remove('pictionary-play');
       const link=new URL(location.pathname,location.origin);link.searchParams.set('pictionary',state.code);
       window.TooWeeOnlineLobby.render(dialog,{kind:'pictionary',title:'Pictionary',code:state.code,link:link.href,
         players:state.players,me:state.me,host:state.host,mode:'Rysowanie na zmianę · '+state.seconds+' s na rundę',
@@ -322,58 +321,75 @@
     const nextKey=[state.phase,state.turn,state.me,Boolean(classroom)].join(':');
     if(sceneKey===nextKey){refreshChat();updateTimer();paint();return;}
     sceneKey=nextKey;canvas=null;
-    dialog.classList.remove('tw-online');dialog.replaceChildren();
+    dialog.classList.remove('tw-online');
+    dialog.classList.add('pictionary-play');
+    dialog.dataset.dialogLayout='viewport';
+    dialog.dataset.dismissible='false';
+    dialog.removeAttribute('style');
+    dialog.replaceChildren();
     const header=node('header',undefined,'pictionary-header');
     const actions=node('div');
-    const help=node('p',instructions);help.hidden=true;
+    const help=node('p',classroom?'Rysujący wybiera jedno z trzech haseł. Pozostali zgadują na głos. Rysujący przyznaje punkt za poprawną odpowiedź.':instructions,'pictionary-help');help.hidden=true;
     timer=node('strong');timer.className='pictionary-timer';
     actions.append(button('Jak grać?',()=>{help.hidden=!help.hidden;}),button('Wyjdź',()=>void leave()));
-    header.append(node('h2','Pictionary'),node('span','Runda '+state.turn+' / '+state.total),timer,actions);
+    const brand=node('div',undefined,'pictionary-brand');
+    const icon=node('img');icon.src='assets/game-icons/write.webp';icon.alt='';
+    brand.append(icon,node('h2','Pictionary'));
+    const round=node('div',undefined,'pictionary-round');
+    round.append(node('span','Runda '+state.turn+' / '+state.total),timer);
+    header.append(brand,round,actions);
     status=node('p',undefined,'pictionary-status');status.setAttribute('role','status');
     const layout=node('div',undefined,'pictionary-layout'),main=node('div',undefined,'pictionary-board'),side=node('aside',undefined,'pictionary-sidebar');
     layout.append(main,side);dialog.append(header,help,layout,status);
     const canDraw=Boolean(classroom)||Boolean(state.me&&state.me===state.drawer);
     const canAdvance=state.host||canDraw;
-    if(state.phase==='handoff'){
-      main.append(node('h3','Przekaż urządzenie: '+drawer().name),node('p','Gdy urządzenie będzie już u rysującego, może odsłonić swoje trzy hasła.'),button('Mam urządzenie · pokaż słowa',()=>move('ready')));
-    }else if(state.phase==='choose'){
-      main.append(node('h3',canDraw?'Wybierz hasło do narysowania':drawer().name+' wybiera hasło'));
-      if(canDraw){const choices=node('div',undefined,'pictionary-choices');state.choices.forEach((word,choice)=>choices.append(button(word,()=>move('choose',{choice}))));main.append(choices);}
-    }else if(state.phase==='finished'){
-      main.append(node('h3','Koniec gry'),button('Zamknij',()=>dialog.close()));
-    }else{
-      const heading=node('h3',state.phase==='result'?'Hasło: '+(state.answer||'runda pominięta'):'Rysuje '+drawer().name);
-      main.append(heading);
-      if(state.phase==='draw')main.append(node('p',undefined,'pictionary-timeout-answer'));
-      if(canDraw&&!classroom&&state.phase==='draw')main.append(node('p','Twoje hasło: '+state.answer));
-      board(main,canDraw&&state.phase==='draw');
-      if(canAdvance){
-        const next=button('Następna runda',()=>move('next'));next.className='pictionary-next';main.append(next);
+    const stage=node('div',undefined,'pictionary-stage');
+    main.append(stage);
+    const phase=state.phase;
+    stage.classList.toggle('pictionary-centered',!['draw','result'].includes(phase));
+    if(phase==='handoff'){
+      stage.append(node('h3','Przekaż urządzenie: '+drawer().name),node('p','Po przekazaniu urządzenia rysujący może odsłonić swoje trzy hasła.'),button('Mam urządzenie · pokaż słowa',()=>move('ready')));
+    }else if(phase==='choose'){
+      stage.append(node('h3',canDraw?'Wybierz hasło do narysowania':drawer().name+' wybiera hasło'));
+      if(canDraw){
+        const choices=node('div',undefined,'pictionary-choices');
+        state.choices.forEach((word,choice)=>choices.append(button(word,()=>move('choose',{choice}))));
+        stage.append(choices);
       }
+    }else if(phase==='finished'){
+      stage.append(node('h3','Koniec gry'));
+    }else{
+      stage.append(node('h3',phase==='result'?'Hasło: '+(state.answer||'runda pominięta'):'Rysuje '+drawer().name));
+      stage.append(node('p',undefined,'pictionary-timeout-answer'));
+      if(canDraw&&!classroom)stage.append(node('p',phase==='draw'?'Twoje hasło: '+state.answer:'','pictionary-secret'));
+      board(stage,canDraw,canDraw&&phase==='draw');
     }
-    if(canAdvance&&['choose','draw'].includes(state.phase))main.append(button('Pomiń rundę',()=>move('skip')));
-    if(classroom&&state.phase!=='finished')main.append(button('Zakończ grę',()=>move('finish')));
+    const footer=node('div',undefined,'pictionary-board-actions');
+    if(canAdvance&&['draw','result'].includes(phase)){
+      const next=button('Następna runda',()=>move('next'));next.className='pictionary-next';footer.append(next);
+    }
+    if(canAdvance&&['choose','draw'].includes(phase))footer.append(button('Pomiń rundę',()=>move('skip')));
+    main.append(footer);
+    side.append(node('h3','Punkty'),node('ol',undefined,'pictionary-scores'));
     if(state.phase==='draw'&&canDraw){
       const oral=node('form',undefined,'pictionary-award');const select=playersSelect(oral,'Kto odgadł na głos?');
       oral.append(node('button','Przyznaj punkt'));oral.onsubmit=event=>{event.preventDefault();move('award',{player:select.value});};side.append(oral);
     }
-    if(['draw','result'].includes(state.phase)){
+    if(!classroom&&['draw','result'].includes(state.phase)){
       side.append(node('h3','Czat'));
       const log=node('ul',undefined,'pictionary-messages');log.setAttribute('aria-live','polite');side.append(log);
-      if(state.phase==='draw'&&(classroom||(state.me&&state.me!==state.drawer))){
+      if(state.phase==='draw'&&state.me&&state.me!==state.drawer){
         const form=node('form',undefined,'pictionary-guess');
-        const player=classroom?playersSelect(form,'Kto odpowiada?'):null;
         const guess=field(form,'Twoja odpowiedź',node('input'));guess.required=true;guess.maxLength=160;guess.autocomplete='off';
         form.append(node('button','Wyślij'));
         form.onsubmit=async event=>{
           event.preventDefault();
           if(!secondsLeft()||!guess.value.trim())return;
-          try{await afterStroke('guess',{text:guess.value.trim(),player:player?.value});guess.value='';}catch{}
+          try{await afterStroke('guess',{text:guess.value.trim()});guess.value='';}catch{}
         };
         side.append(form);
       }
     }
-    side.append(node('h3','Punkty'),node('ol',undefined,'pictionary-scores'));
     refreshChat();updateTimer();
   }
   function configure(host,context) {

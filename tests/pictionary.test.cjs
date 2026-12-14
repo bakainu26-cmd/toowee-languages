@@ -38,6 +38,8 @@ async function online(){
     assert.equal(result.players[1].points,1);
     await act('host','next');
     await act('b','choose',{turn:2,choice:0});
+    await db.query("update toowee_pictionary_private.rooms set deadline=now()-interval '1 second' where code=$1",[code]);
+    await assert.rejects(act('a','guess',{turn:2,text:'kot'}),/skończyła/);
     await act('b','award',{turn:2,player:a});
     await assert.rejects(act('b','award',{turn:2,player:a}),/skończyła/);
     const finished=await act('host','next');
@@ -75,7 +77,14 @@ async function classroom(){
     await Promise.resolve();
     await Promise.resolve();
     assert(dialog.querySelector('canvas'));
-    assert(dialog.querySelector('.pictionary-guess'));
+    assert(!dialog.querySelector('.pictionary-guess, .pictionary-messages'));
+    assert.equal(dialog.querySelectorAll('.pictionary-palette button').length,14);
+    assert.equal(dialog.dataset.dialogLayout,'viewport');
+    const now=w.Date.now();
+    w.Date.now=()=>now+61000;
+    await new Promise(resolve=>w.setTimeout(resolve,500));
+    assert.equal(dialog.querySelector('.pictionary-timer').textContent,'0 s');
+    assert.equal(dialog.querySelector('.pictionary-next').textContent,'Dalej bez punktu');
     submit(dialog.querySelector('.pictionary-award'));
     await Promise.resolve();
     await Promise.resolve();
