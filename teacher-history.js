@@ -30,14 +30,21 @@
  window.addEventListener('toowee-role',()=>window.recordPlatformNavigation());
  window.addEventListener('popstate',e=>{void restoreEntry(e.state);});
  window.addEventListener('toowee-account',e=>{clearTimeout(timer);owner=e.detail?.userId||null;initialized=false;pending=null;});
+ function scheduleInitialRestore(entry){
+ window.tooweeInitialNavigation=new Promise((resolve,reject)=>{
+  setTimeout(()=>{restoreEntry(entry).then(resolve,reject);},0);
+ });
+ // A failed route must not prevent the portal from becoming visible.
+ window.tooweeInitialNavigation.catch(()=>{});
+ }
  window.addEventListener('toowee-profile',()=>{
  if(roleRestoring)return;
  if(!initialized){const entry=history.state,route=entry?.tooweeNavigation;
- if((route?.owner||entry?.tooweeTeacher?.owner)===owner){initialized=true;setTimeout(()=>void restoreEntry(entry),0);return;}
+ if((route?.owner||entry?.tooweeTeacher?.owner)===owner){initialized=true;scheduleInitialRestore(entry);return;}
  const teacherPath=location.hash.match(/^#\/nauczyciel\/(start|ustawienia|(?:English|Japanese|Spanish|wszystkie)\/(?:students|groups|games|statistics|vocabulary|resources))(.*)$/);
- if(teacherPath){const [scopeName,current]=teacherPath[1].split('/');const pupil=teacherPath[2].match(/\/uczen\/([^/]+)/),set=teacherPath[2].match(/\/zestaw\/([^/]+)/);const state={owner,panel:{scope:['English','Japanese','Spanish'].includes(scopeName)?scopeName:null,current:current||'students',home:scopeName==='start',navOpen:true,openedSet:!pupil&&set?decodeURIComponent(set[1]):null},settings:scopeName==='ustawienia',student:pupil?{section:'list',profile:decodeURIComponent(pupil[1]),lang:scopeName,set:set?decodeURIComponent(set[1]):'all',editor:Boolean(set),tab:'vocabulary'}:null};initialized=true;setTimeout(()=>void restoreEntry({tooweeTeacher:state,tooweeNavigation:{owner,role:'teacher'}}),0);return;}
+ if(teacherPath){const [scopeName,current]=teacherPath[1].split('/');const pupil=teacherPath[2].match(/\/uczen\/([^/]+)/),set=teacherPath[2].match(/\/zestaw\/([^/]+)/);const state={owner,panel:{scope:['English','Japanese','Spanish'].includes(scopeName)?scopeName:null,current:current||'students',home:scopeName==='start',navOpen:true,openedSet:!pupil&&set?decodeURIComponent(set[1]):null},settings:scopeName==='ustawienia',student:pupil?{section:'list',profile:decodeURIComponent(pupil[1]),lang:scopeName,set:set?decodeURIComponent(set[1]):'all',editor:Boolean(set),tab:'vocabulary'}:null};initialized=true;scheduleInitialRestore({tooweeTeacher:state,tooweeNavigation:{owner,role:'teacher'}});return;}
  const match=location.hash.match(/^#\/panel\/(student|teacher|admin)\/(English|Japanese|Spanish|all)\/([a-z]+)$/);
- if(match){initialized=true;setTimeout(()=>void restoreEntry({tooweeNavigation:{owner,role:match[1],language:match[2]==='all'?null:match[2],tab:match[3]}}),0);return;}
+ if(match){initialized=true;scheduleInitialRestore({tooweeNavigation:{owner,role:match[1],language:match[2]==='all'?null:match[2],tab:match[3]}});return;}
  }
  if(window.tooweeView==='teacher')record();else recordStudent();
  });
