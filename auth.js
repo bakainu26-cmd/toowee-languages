@@ -139,5 +139,6 @@
   } catch (error) {
     setBusy(true);
     status(message(error), 'error');
+    window.finishTooWeeStartup?.();
   }
 })();
