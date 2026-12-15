@@ -1,0 +1,68 @@
+'use strict';
+
+(() => {
+  const sidebar = document.getElementById('teacherSidebar');
+  const workspace = document.getElementById('studentProfileWorkspace');
+  const rolePanel = document.getElementById('adminViewPanel');
+  const siteHeader = document.querySelector('.site-header');
+  const language = document.getElementById('profileLanguage')?.closest('label');
+  if (!sidebar || !workspace || !rolePanel || !siteHeader || !language) return;
+
+  const brand = document.createElement('button');
+  brand.type = 'button';
+  brand.className = 'teacher-sidebar-brand';
+  brand.setAttribute('aria-label', 'TooWee Languages — strona główna');
+  const logo = siteHeader.querySelector('.site-logo-button img').cloneNode();
+  logo.alt = '';
+  const brandText = siteHeader.querySelector('.site-brand-title').cloneNode(true);
+  const title = document.createElement('strong');
+  title.textContent = brandText.querySelector('h1').textContent;
+  brandText.querySelector('h1').replaceWith(title);
+  brand.append(logo, brandText);
+  brand.onclick = () => window.openTooWeeHome?.();
+
+  const roleSwitch = document.createElement('details');
+  roleSwitch.className = 'teacher-role-switch';
+  const roleSummary = document.createElement('summary');
+  roleSummary.textContent = 'Nauczyciel';
+  const arrow = document.createElement('span');
+  arrow.textContent = '⌄';
+  arrow.setAttribute('aria-hidden', 'true');
+  roleSummary.append(arrow);
+  const options = document.createElement('div');
+  options.className = 'teacher-role-options';
+  const signOut = document.createElement('button');
+  signOut.type = 'button';
+  signOut.className = 'alt';
+  signOut.textContent = 'Wyloguj się';
+  signOut.onclick = () => document.getElementById('logoutButton').click();
+  options.append(signOut);
+  options.addEventListener('click', event => {
+    if (event.target.closest('button')) roleSwitch.open = false;
+  });
+  roleSwitch.append(roleSummary, options);
+  sidebar.querySelector('h2').replaceWith(brand, roleSwitch);
+
+  const rolePosition = document.createComment('Położenie przełącznika ról poza panelem nauczyciela');
+  rolePanel.before(rolePosition);
+  function syncRolePanel() {
+    if (window.tooweeView === 'teacher') {
+      if (rolePanel.parentNode !== options) options.prepend(rolePanel);
+    } else {
+      roleSwitch.open = false;
+      if (rolePanel.parentNode === options) rolePosition.after(rolePanel);
+    }
+  }
+  for (const event of ['toowee-profile', 'toowee-role', 'toowee-account']) {
+    window.addEventListener(event, syncRolePanel);
+  }
+  syncRolePanel();
+
+  const banner = document.createElement('div');
+  banner.className = 'teacher-profile-banner';
+  const heading = document.createElement('h2');
+  heading.textContent = 'Moi uczniowie';
+  banner.append(heading, language);
+  workspace.prepend(banner);
+  document.body.dataset.teacherLayout = 'compact';
+})();

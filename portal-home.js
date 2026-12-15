@@ -16,7 +16,7 @@
  // Labels navigate through existing handlers; only the separate chevron expands.
  document.addEventListener('click',e=>{
   const target=e.target.closest?.('button');
-  if(target?.classList.contains('portal-home-link')||target===brand||brand?.contains(e.target))return;
+  if(target?.classList.contains('portal-home-link')||target===brand||brand?.contains(e.target)||e.target.closest?.('.teacher-sidebar-brand,.teacher-role-switch'))return;
   if(e.target.closest?.('#teacherSidebar,#studentSidebar,#studentHeaderControls,#adminViewPanel'))close();
  },true);
  window.addEventListener('toowee-tab',close);
