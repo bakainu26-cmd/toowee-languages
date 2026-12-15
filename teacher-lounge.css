@@ -513,3 +513,53 @@ body[data-portal-mode=teacher] #studentMaterialFolders>.vocabulary-create-action
 
 /* One compact size for all three pupil toolbar buttons. */
 body[data-portal-mode=teacher] #teacherControls .teacher-pupil-actions>button,body[data-portal-mode=teacher] #teacherControls .teacher-pupil-views>button{box-sizing:border-box;height:38px!important;min-height:38px!important;padding:7px 12px!important;font-size:13px!important;font-weight:600!important;line-height:1.4!important;border-width:1px!important;border-radius:10px!important;margin:0!important}
+
+/* The teacher's student and group directories share the same tile geometry. */
+body[data-portal-mode=teacher] :is(#teacherStudentList:not([data-pupil-view=list]),#teacherGroupsList:not([data-group-view=list])) {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),286px));
+  gap:16px;
+  padding-inline:0;
+  grid-auto-rows:minmax(184px,auto);
+}
+body[data-portal-mode=teacher] :is(#teacherStudentList:not([data-pupil-view=list])>.teacher-pupil-card,#teacherGroupsList:not([data-group-view=list])>.teacher-group-card) {
+  min-height:184px;
+  padding:12px 14px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .pupil-initial {
+  width:34px;
+  height:34px;
+  flex:none;
+  margin-bottom:5px;
+  font-size:22px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .pupil-card-name {
+  font-size:17px;
+  margin-bottom:4px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .pupil-card-state {
+  margin-bottom:6px;
+  padding:2px 7px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .pupil-shortcuts {
+  margin:auto 0 0;
+  gap:5px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .pupil-shortcuts button {
+  min-height:40px;
+  padding:4px 2px;
+  gap:2px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .pupil-shortcuts svg {
+  width:18px;
+  height:18px;
+}
+body[data-portal-mode=teacher] #teacherStudentList:not([data-pupil-view=list]) .student-profile-menu {
+  top:10px;
+}
+body[data-portal-mode=teacher] #teacherGroupsList:not([data-group-view=list]) .teacher-group-open {
+  font-size:19px;
+}
+body[data-portal-mode=teacher] #teacherSidebar :is(.teacher-entry-grid>button,.teacher-global-nav-row>button:first-child,.teacher-sidebar-submenu>button,#teacherLanguagesToggle,.tw-global-tools>button,#teacherSettingsButton,#teacherHome) {
+  font-size:16px;
+  line-height:1.3;
+}
