@@ -587,13 +587,28 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] :is(.site-header,#te
   justify-content:space-between;
   align-items:center;
   list-style:none;
-  padding:5px 8px;
-  color:#59345c;
+  min-height:46px;
+  padding:8px 11px;
+  color:#542d52;
+  background:#e4d3e9;
+  border:1px solid #c9abcf;
+  border-radius:12px;
   cursor:pointer;
   font:700 25px Georgia,serif;
 }
 .teacher-role-switch summary::-webkit-details-marker {display:none}
-.teacher-role-switch summary span {font:16px Arial,sans-serif}
+.teacher-role-switch summary span {
+  display:grid;
+  place-items:center;
+  flex:0 0 25px;
+  height:25px;
+  border-radius:50%;
+  background:#fff8ffb8;
+  font:700 19px/1 Arial,sans-serif;
+}
+.teacher-role-switch[open] summary {background:#d9c2de}
+.teacher-role-switch[open] summary span {transform:rotate(180deg)}
+.teacher-role-switch summary:focus-visible {outline:2px solid #785777;outline-offset:3px}
 .teacher-role-options {
   position:absolute;
   z-index:12;
@@ -652,10 +667,11 @@ body[data-portal-mode=teacher][data-teacher-layout=compact]:not(.activity-focus)
   justify-content:center;
   gap:0;
   margin-left:245px;
+  padding-inline:34px;
 }
 .teacher-profile-banner label[hidden] {display:none}
 @media(max-width:760px) {
-  body[data-portal-mode=teacher][data-teacher-layout=compact] > .teacher-profile-banner {margin-left:0}
+  body[data-portal-mode=teacher][data-teacher-layout=compact]:not(.activity-focus) > .teacher-profile-banner {margin-left:0;padding-inline:14px}
 }
 
 .teacher-profile-banner .teacher-profile-breadcrumb {
