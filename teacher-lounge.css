@@ -608,7 +608,7 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] :is(.site-header,#te
 #teacherSidebar .teacher-role-options #adminModeLabel {display:none}
 #teacherSidebar .teacher-role-options :is(.actions,button) {width:100%;margin:0}
 #teacherSidebar .teacher-role-options>button {margin-top:6px}
-body[data-portal-mode=teacher][data-teacher-layout=compact]:has(#studentProfileWorkspace:not([hidden])) :is(#connectionsTitle,#studentProfileState) {
+body[data-portal-mode=teacher][data-teacher-layout=compact] :is(#connectionsTitle,#studentProfileState,#teacherListStudentsPanel>.teacher-cozy-hero) {
   display:none !important;
 }
 body[data-portal-mode=teacher][data-teacher-layout=compact] #studentProfileTitle {
@@ -619,6 +619,7 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] #studentProfileTitle
   clip-path:inset(50%);
 }
 .teacher-profile-banner {
+  display:none;
   position:relative;
   isolation:isolate;
   overflow:hidden;
@@ -644,18 +645,15 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] #studentProfileTitle
 }
 .teacher-profile-banner label {display:grid;gap:5px;width:min(290px,62%);font-weight:700}
 .teacher-profile-banner select {width:100%;margin:0}
-body[data-portal-mode=teacher][data-teacher-layout=compact]:has(#studentProfileWorkspace:not([hidden])) main {
-  max-width:none;
-  padding-top:0;
-  margin-top:0;
-}
-body[data-portal-mode=teacher][data-teacher-layout=compact]:has(#studentProfileWorkspace:not([hidden])) main {
-  --teacher-content-gutter:clamp(14px,2.4vw,36px);
-  margin-right:0;
+body[data-portal-mode=teacher][data-teacher-layout=compact]:not(.activity-focus) > .teacher-profile-banner {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:0;
   margin-left:245px;
-  padding-inline:var(--teacher-content-gutter);
 }
-.teacher-profile-banner {margin-inline:calc(-1 * var(--teacher-content-gutter,0px))}
+.teacher-profile-banner label[hidden] {display:none}
 @media(max-width:760px) {
-  body[data-portal-mode=teacher][data-teacher-layout=compact]:has(#studentProfileWorkspace:not([hidden])) main {margin-left:0}
+  body[data-portal-mode=teacher][data-teacher-layout=compact] > .teacher-profile-banner {margin-left:0}
 }

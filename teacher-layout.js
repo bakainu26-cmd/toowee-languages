@@ -6,7 +6,7 @@
   const rolePanel = document.getElementById('adminViewPanel');
   const siteHeader = document.querySelector('.site-header');
   const language = document.getElementById('profileLanguage')?.closest('label');
-  if (!sidebar || !workspace || !rolePanel || !siteHeader || !language) return;
+  if (!sidebar || !workspace || !rolePanel || !siteHeader || !language || !document.getElementById('connectionsTitle')) return;
 
   const brand = document.createElement('button');
   brand.type = 'button';
@@ -58,11 +58,25 @@
   }
   syncRolePanel();
 
-  const banner = document.createElement('div');
+  const sectionTitle = document.getElementById('connectionsTitle');
+  const banner = document.createElement('header');
   banner.className = 'teacher-profile-banner';
   const heading = document.createElement('h2');
-  heading.textContent = 'Moi uczniowie';
   banner.append(heading, language);
-  workspace.prepend(banner);
+  siteHeader.after(banner);
+
+  function syncBanner() {
+    const home = document.body.dataset.portalHome === 'open';
+    const profileOpen = !home && !workspace.hidden;
+    language.hidden = !profileOpen;
+    const section = sectionTitle.textContent.trim().replace(/^Panel nauczyciela · /, '');
+    const title = home ? 'Strona główna' : profileOpen ? 'Moi uczniowie' : section || 'Panel nauczyciela';
+    if (heading.textContent !== title) heading.textContent = title;
+  }
+  const bannerObserver = new MutationObserver(syncBanner);
+  bannerObserver.observe(workspace, {attributes:true, attributeFilter:['hidden']});
+  bannerObserver.observe(sectionTitle, {childList:true, characterData:true, subtree:true});
+  bannerObserver.observe(document.body, {attributes:true, attributeFilter:['data-portal-home']});
+  syncBanner();
   document.body.dataset.teacherLayout = 'compact';
 })();
