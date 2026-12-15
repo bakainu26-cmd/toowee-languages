@@ -38,7 +38,7 @@
   link.readOnly=true;
   const linkLabel=link.parentElement;
   linkLabel.hidden=true;
-  const message=n('p','Link daje dostęp do edycji jednemu zalogowanemu uczniowi.','wb-share-message');
+  const message=n('p','Link daje dostęp do edycji jednemu uczniowi. Konto nie jest wymagane.','wb-share-message');
   message.setAttribute('role','status');
   const action=n('button','Utwórz link','primary');
   form.append(action,message);
@@ -60,18 +60,18 @@
       link.value=url.href;
       linkLabel.hidden=false;
       action.textContent='Kopiuj link';
-      message.textContent='Uczeń może otworzyć link i edytować tablicę po zalogowaniu.';
+      message.textContent='Uczeń może otworzyć link i od razu edytować tablicę.';
     }catch(error){message.textContent=error.message;}
     finally{action.disabled=false;}
   };
  }
- function mount({root,board,client,user,onBack,initialPdf,invite=null,canShare=false}){
+ function mount({root,board,client,user,onBack,initialPdf,invite=null,guestKey=null,canShare=false}){
  activeCleanup?.();root.replaceChildren();document.title=board.title+' · Tablica';let scene=board,slideId=board.slides[0].id,tool='cursor',selected=null,drawing=null,drag=null,undo=[],redo=[],checkpoint=null,channel=null,channelReady=false,lastSend=0,closed=false,frame=0,importing=false,cancelImport=false,editor=null,erasing=false,eraseLast=null,erasePoint=null,panning=null,resizing=null;const view={zoom:1,x:0,y:0};
  const actor=crypto.randomUUID(),settings={pen:{color:'#75477d',width:4,opacity:1},marker:{color:'#d2a2d6',width:24,opacity:.35},text:{color:'#583357',size:28},eraser:{width:28}},header=n('header',undefined,'wb-header'),stage=n('div',undefined,'wb-stage'),paper=n('div',undefined,'wb-paper'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),drawer=n('div',undefined,'wb-slide-drawer'),dock=n('div',undefined,'wb-pencil-case'),caseButton=ib('case','Piórnik — narzędzia',()=>{}),toolbox=n('div',undefined,'wb-toolbox'),brush=n('div',undefined,'wb-brush'),status=n('span','Zapisano','wb-status');
  const colorKey='toowee-board-colors:'+user.id;try{const saved=JSON.parse(localStorage.getItem(colorKey)||'{}');for(const name of ['pen','marker','text'])if(/^#[0-9a-f]{6}$/i.test(saved[name]))settings[name].color=saved[name];}catch{}
  function saveColors(){try{localStorage.setItem(colorKey,JSON.stringify(Object.fromEntries(['pen','marker','text'].map(name=>[name,settings[name].color]))));}catch{}}
  caseButton.classList.add('wb-case-button');caseButton.setAttribute('aria-expanded','false');toolbox.hidden=brush.hidden=drawer.hidden=true;svg.setAttribute('viewBox','0 0 1200 800');svg.setAttribute('aria-label','Obszar tablicy');svg.setAttribute('role','img');paper.append(svg);stage.append(paper);dock.append(caseButton);root.append(header,stage,drawer,dock,toolbox,brush);
- const goBack=async()=>{finishText();await sync.flush();if(sync.dirty){const d=dialog('Niezapisane zmiany');d.append(n('p','Nie udało się zapisać zmian. Możesz spróbować ponownie lub wrócić do tablicy.'),ib('cloud','Spróbuj zapisać ponownie',async()=>{await sync.flush();if(!sync.dirty){d.close();cleanup();onBack?.();}}));return;}cleanup();onBack?.();};header.append(ib('back','Wstecz — lista tablic',()=>void goBack()),n('span',board.title,'wb-title'));
+ const goBack=async()=>{finishText();await sync.flush();if(sync.dirty){const d=dialog('Niezapisane zmiany');d.append(n('p','Nie udało się zapisać zmian. Możesz spróbować ponownie lub wrócić do tablicy.'),ib('cloud','Spróbuj zapisać ponownie',async()=>{await sync.flush();if(!sync.dirty){d.close();cleanup();onBack?.();}}));return;}cleanup();onBack?.();};header.append(ib('back',guestKey?'Wróć do TooWee':'Wstecz — lista tablic',()=>void goBack()),n('span',board.title,'wb-title'));
  const pages=n('div',undefined,'wb-pages-toggle'),count=n('span','','wb-page-count'),previous=ib('prev','Poprzedni slajd',()=>go(-1)),next=ib('next','Następny slajd',()=>go(1)),toggleSlides=ib('slides','Slajdy — pokaż miniatury',()=>{drawer.hidden=!drawer.hidden;toggleSlides.setAttribute('aria-expanded',String(!drawer.hidden));if(!drawer.hidden)renderThumbnails();});toggleSlides.setAttribute('aria-expanded','false');pages.append(previous,toggleSlides,count,next);header.append(pages);const actions=n('div',undefined,'wb-actions');if(canShare&&board.owner_id===user.id){
   const share=n('button','Udostępnij','wb-share-button');
   share.type='button';
@@ -80,7 +80,7 @@
  }
  actions.append(ib('undo','Cofnij',()=>restore(false)),ib('redo','Ponów',()=>restore(true)),status);header.append(actions);status.setAttribute('role','status');
  const boardRpc=(action,payload)=>invite
-  ?sharedBoardRpc(client,action==='board_save'?'save':'load',{...payload,token:invite})
+  ?sharedBoardRpc(client,action==='board_save'?'save':'load',{...payload,token:invite,guest_key:guestKey})
   :rpc(client,action,payload);
  const sync=window.TooWeeBoardSync.create({board,rpc:boardRpc,onChange:value=>{scene=value;if(!scene.slides.some(s=>s.id===slideId))slideId=scene.slides[0].id;scheduleRender();},onStatus:(state,error)=>{status.dataset.state=state;status.textContent=state==='error'?'Nie zapisano':state==='pending'?'Synchronizacja…':'Zapisano';status.title=error||'Zmiany zapisują się automatycznie';}});
  const page=()=>scene.slides.find(s=>s.id===slideId),version=()=>sync.version();
@@ -149,21 +149,51 @@
  imageInput.onchange=async()=>{const file=imageInput.files[0];if(!file)return;try{const src=await readImage(file);startChange();upsert({id:crypto.randomUUID(),type:'image',x:200,y:100,w:600,h:400,src});endChange();}catch(e){status.textContent=e.message;}imageInput.value='';};
  async function importPdf(file){if(!file||importing)return;importing=true;cancelImport=false;const d=dialog('Import PDF'),note=n('p','Wczytuję strony…'),cancel=ib('close','Przerwij import',()=>{cancelImport=true;d.close();});d.append(note,cancel);d.addEventListener('close',()=>{cancelImport=true;});try{const pdf=await loadPdf(),doc=await pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,imported=[];try{if(doc.numPages+scene.slides.length>200+(scene.slides.length===1&&!scene.slides[0].objects.length?1:0))throw Error('Maksymalnie 200 slajdów.');for(let i=1;i<=doc.numPages;i++){if(closed||cancelImport)throw Error('Import przerwany.');note.textContent=i+' / '+doc.numPages;const p=await doc.getPage(i),raw=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(1.5,1100/raw.width)}),c=n('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;const scale=Math.min(1200/c.width,800/c.height);imported.push({id:crypto.randomUUID(),objects:[{id:crypto.randomUUID(),type:'image',locked:true,x:(1200-c.width*scale)/2,y:(800-c.height*scale)/2,w:c.width*scale,h:c.height*scale,src:c.toDataURL('image/webp',.75),_v:version()}]});p.cleanup();}if(JSON.stringify([...scene.slides,...imported]).length>25000000)throw Error('PDF jest za duży. Podziel go na mniejsze pliki.');startChange();const old=scene.slides.length===1&&!scene.slides[0].objects.length?scene.slides[0].id:null;commit(imported.map(page=>({type:'slide_add',slide:page.id,page})));if(old)commit([{type:'slide_delete',slide:old}]);slideId=imported[0].id;endChange();drawer.hidden=false;render();}finally{await doc.destroy();}d.close();}catch(e){note.textContent=e.message;}finally{pdfInput.value='';importing=false;}};pdfInput.onchange=()=>void importPdf(pdfInput.files[0]);if(initialPdf)queueMicrotask(()=>void importPdf(initialPdf));
  let lastFlush=0;const saveTimer=setInterval(()=>{if(!channelReady||Date.now()-lastFlush>1200){lastFlush=Date.now();void sync.flush();}},350);let loading=false;const pollTimer=setInterval(async()=>{if(loading||closed)return;loading=true;try{sync.ingest(await boardRpc('board_load',{id:board.id}));}catch(e){status.dataset.state='error';status.title=e.message;if(/Brak dostępu|Zaloguj|Tablica została usunięta/.test(e.message)){cleanup();root.replaceChildren(n('p',e.message,'boot-message'));}}finally{loading=false;}},700);
- if(client.channel)void(async()=>{await client.realtime?.setAuth();if(closed)return;channel=client.channel('toowee-board:'+board.id,{config:{private:true,broadcast:{self:false,ack:true}}});channel.on('broadcast',{event:'ops'},message=>{const p=message.payload;if(p?.actor!==actor&&Array.isArray(p?.ops))sync.receive(p.ops.filter(o=>['upsert','delete','slide_add','slide_delete'].includes(o.type)));}).subscribe(state=>{channelReady=state==='SUBSCRIBED';status.title=channelReady?'Połączenie na żywo':'Synchronizacja zmian';});})().catch(()=>{channelReady=false;});
+ if(client.channel&&!guestKey)void(async()=>{await client.realtime?.setAuth();if(closed)return;channel=client.channel('toowee-board:'+board.id,{config:{private:true,broadcast:{self:false,ack:true}}});channel.on('broadcast',{event:'ops'},message=>{const p=message.payload;if(p?.actor!==actor&&Array.isArray(p?.ops))sync.receive(p.ops.filter(o=>['upsert','delete','slide_add','slide_delete'].includes(o.type)));}).subscribe(state=>{channelReady=state==='SUBSCRIBED';status.title=channelReady?'Połączenie na żywo':'Synchronizacja zmian';});})().catch(()=>{channelReady=false;});
  function beforeUnload(e){if(sync.dirty){e.preventDefault();e.returnValue='';}}window.addEventListener('beforeunload',beforeUnload);
  function cleanup(){if(closed)return;closed=true;cancelImport=true;sync.close();clearTimeout(flushSoon);clearInterval(saveTimer);clearInterval(pollTimer);cancelAnimationFrame(frame);document.removeEventListener('pointerdown',outsideSettings);stage.removeEventListener('wheel',wheelView);editor?.resize?.disconnect();window.removeEventListener('resize',positionTools);window.removeEventListener('beforeunload',beforeUnload);if(channel)void client.removeChannel?.(channel);}
  activeCleanup=cleanup;render();return{sync,cleanup,root,};
  }
  async function readImage(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20000000)throw Error('Wybierz PNG, JPG lub WebP do 20 MB.');const img=new Image(),url=URL.createObjectURL(file);try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Nie można odczytać obrazu.'));img.src=url;});const ratio=Math.min(1,1200/Math.max(img.width,img.height)),c=n('canvas');c.width=img.width*ratio;c.height=img.height*ratio;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/webp',.8);}finally{URL.revokeObjectURL(url);}}
  let pdfPromise;function loadPdf(){return pdfPromise??=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(pdf=>{pdf.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return pdf;}).catch(e=>{pdfPromise=null;throw e;});}
- async function boot(){try{const client=window.supabase.createClient('https://bqduwzbcnfujuthefauu.supabase.co','sb_publishable_v2-BPzEhqIvEG2aYg877AA_mKlS4nxA'),r=await client.auth.getUser();if(r.error||!r.data.user){const url=new URL('./',location.href);
- const id=new URLSearchParams(location.search).get('id');
- if(boardUuid.test(id||'')){
-  url.searchParams.set('tablica',id);
-  const invite=new URLSearchParams(location.search).get('zaproszenie');
-  if(boardUuid.test(invite||''))url.searchParams.set('zaproszenie',invite);
+ async function boot(){
+  try{
+   const client=window.supabase.createClient('https://bqduwzbcnfujuthefauu.supabase.co','sb_publishable_v2-BPzEhqIvEG2aYg877AA_mKlS4nxA');
+   const params=new URLSearchParams(location.search);
+   const id=params.get('id'), invite=params.get('zaproszenie');
+   let guestKey;
+   const storageKey='toowee-board-guest:'+invite;
+   if(boardUuid.test(id||'')&&boardUuid.test(invite||'')){
+    try{guestKey=localStorage.getItem(storageKey);}catch{}
+   }
+   const session=guestKey?null:await client.auth.getUser();
+   const user=session?.data?.user;
+   if(!user&&boardUuid.test(id||'')&&boardUuid.test(invite||'')){
+    guestKey=boardUuid.test(guestKey||'')?guestKey:crypto.randomUUID();
+    const board=await sharedBoardRpc(client,'join',{id,token:invite,guest_key:guestKey});
+    try{localStorage.setItem(storageKey,guestKey);}catch{}
+    board.title=board.title.replace(/^\[(English|Japanese|Spanish)\]\s*/,'');
+    mount({root:app,board,client,user:{id:'guest'},invite,guestKey,onBack:()=>location.assign('./')});
+    return;
+   }
+   if(!user){
+    const url=new URL('./',location.href);
+    if(boardUuid.test(id||''))url.searchParams.set('tablica',id);
+    const login=n('a','Zaloguj się do TooWee');
+    login.href=url.href;
+    app.replaceChildren(n('p','Zaloguj się, aby otworzyć tablicę.','boot-message'),login);
+    return;
+   }
+   const portal=await client.rpc('toowee_portal',{p_action:'load',p_data:{}});
+   if(portal.error)throw Error(portal.error.message);
+   await library(client,user,portal.data);
+   client.auth.onAuthStateChange(event=>{
+    if(event==='SIGNED_OUT'){
+     activeCleanup?.();
+     app.replaceChildren(n('p','Wylogowano. Wróć do platformy.','boot-message'));
+    }
+   });
+  }catch(e){app.replaceChildren(n('p',e.message,'boot-message'),ib('back','Wróć do platformy',()=>location.assign('./')));}
  }
- const login=n('a','Zaloguj się do TooWee');login.href=url.href;
- app.replaceChildren(n('p','Zaloguj się, aby otworzyć tablicę.','boot-message'),login);return;}const portal=await client.rpc('toowee_portal',{p_action:'load',p_data:{}});if(portal.error)throw Error(portal.error.message);await library(client,r.data.user,portal.data);client.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'){activeCleanup?.();app.replaceChildren(n('p','Wylogowano. Wróć do platformy.','boot-message'));}});}catch(e){app.replaceChildren(n('p',e.message,'boot-message'),ib('back','Wróć do platformy',()=>location.assign('./')));}}
  window.TooWeeWhiteboard={mount,drawObjects};if(document.body.dataset.whiteboard==='true')void boot();
 })();
