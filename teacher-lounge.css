@@ -622,6 +622,15 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] :is(.site-header,#te
 #teacherSidebar .teacher-role-options #adminViewPanel {margin:0;padding:0;border:0;background:transparent}
 #teacherSidebar .teacher-role-options #adminModeLabel {display:none}
 #teacherSidebar .teacher-role-options :is(.actions,button) {width:100%;margin:0}
+#teacherSidebar .teacher-role-options button {
+  background:#eee2ef;
+  color:#542d52;
+}
+#teacherSidebar .teacher-role-options button:hover {background:#e4d3e9}
+#teacherSidebar .teacher-role-options button[aria-pressed=true] {
+  background:#7b557b;
+  color:#fff;
+}
 #teacherSidebar .teacher-role-options>button {margin-top:6px}
 body[data-portal-mode=teacher][data-teacher-layout=compact] :is(#connectionsTitle,#studentProfileState,#teacherListStudentsPanel>.teacher-cozy-hero) {
   display:none !important;
