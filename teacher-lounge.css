@@ -657,3 +657,15 @@ body[data-portal-mode=teacher][data-teacher-layout=compact]:not(.activity-focus)
 @media(max-width:760px) {
   body[data-portal-mode=teacher][data-teacher-layout=compact] > .teacher-profile-banner {margin-left:0}
 }
+
+.teacher-profile-banner .teacher-profile-breadcrumb {
+  display:inline;
+  padding:0;
+  border:0;
+  color:inherit;
+  background:transparent;
+  font:inherit;
+  text-align:left;
+}
+.teacher-profile-banner .teacher-profile-breadcrumb:hover {text-decoration:underline}
+.teacher-profile-banner h2 {max-width:100%;overflow-wrap:anywhere}

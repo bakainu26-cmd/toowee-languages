@@ -62,6 +62,17 @@
   const banner = document.createElement('header');
   banner.className = 'teacher-profile-banner';
   const heading = document.createElement('h2');
+  const profileTitle = document.getElementById('studentProfileTitle');
+  const pupils = document.createElement('button');
+  pupils.type = 'button';
+  pupils.className = 'teacher-profile-breadcrumb';
+  pupils.textContent = 'Moi uczniowie';
+  pupils.onclick = () => document.getElementById('teacherListStudents').click();
+  const separator = document.createElement('span');
+  separator.textContent = ' · ';
+  separator.setAttribute('aria-hidden', 'true');
+  const pupilName = document.createElement('span');
+  pupilName.setAttribute('aria-current', 'page');
   banner.append(heading, language);
   siteHeader.after(banner);
 
@@ -70,12 +81,19 @@
     const profileOpen = !home && !workspace.hidden;
     language.hidden = !profileOpen;
     const section = sectionTitle.textContent.trim().replace(/^Panel nauczyciela · /, '');
+    const name = profileOpen ? (profileTitle?.textContent || '').replace(/^Profil ucznia\s*·\s*/, '').trim() : '';
+    if (name) {
+      if (pupilName.textContent !== name) pupilName.textContent = name;
+      if (heading.firstChild !== pupils) heading.replaceChildren(pupils, separator, pupilName);
+      return;
+    }
     const title = home ? 'Strona główna' : profileOpen ? 'Moi uczniowie' : section || 'Panel nauczyciela';
     if (heading.textContent !== title) heading.textContent = title;
   }
   const bannerObserver = new MutationObserver(syncBanner);
   bannerObserver.observe(workspace, {attributes:true, attributeFilter:['hidden']});
   bannerObserver.observe(sectionTitle, {childList:true, characterData:true, subtree:true});
+  if (profileTitle) bannerObserver.observe(profileTitle, {childList:true, characterData:true, subtree:true});
   bannerObserver.observe(document.body, {attributes:true, attributeFilter:['data-portal-home']});
   syncBanner();
   document.body.dataset.teacherLayout = 'compact';
