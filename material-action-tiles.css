@@ -24,3 +24,16 @@ body[data-portal-mode=teacher] #teacherControls .material-view[data-material-kin
 :is(.material-menu-options,.student-profile-options)>button{position:static!important;display:block;width:100%;box-sizing:border-box;text-align:left;white-space:normal;min-height:40px!important;cursor:pointer;pointer-events:auto}
 :is(.exercise-set-shell,.teacher-pupil-card,.material-folder-card,.material-copy-menu):has(:is(details[open].material-copy-dropdown,details[open].student-profile-menu,.material-actions:has(>.material-menu-options:not([hidden])))){z-index:50;position:relative;overflow:visible}
 .teacher-pupil-card[role=link]{cursor:pointer}.teacher-pupil-card[role=link]:focus-visible{outline:3px solid #a079bb;outline-offset:4px}
+
+/* Closed folder covers use the same height regardless of the title length. */
+.material-view[data-material-view=tiles]>.material-folder-card:not([open]) {
+  box-sizing:border-box;
+  height:180px;
+  min-height:180px;
+  align-self:stretch;
+}
+.material-view[data-material-view=tiles]>.material-folder-card:not([open])>:is(.material-folder-title,h4) {
+  max-height:100%;
+  overflow:auto;
+  overflow-wrap:anywhere;
+}
