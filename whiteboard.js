@@ -170,8 +170,8 @@
    const user=session?.data?.user;
    if(!user&&boardUuid.test(id||'')&&boardUuid.test(invite||'')){
     guestKey=boardUuid.test(guestKey||'')?guestKey:crypto.randomUUID();
-    try{localStorage.setItem(storageKey,guestKey);}catch{}
     const board=await sharedBoardRpc(client,'join',{id,token:invite,guest_key:guestKey});
+    try{localStorage.setItem(storageKey,guestKey);}catch{}
     board.title=board.title.replace(/^\[(English|Japanese|Spanish)\]\s*/,'');
     mount({root:app,board,client,user:{id:'guest'},invite,guestKey,onBack:()=>location.assign('./')});
     return;
