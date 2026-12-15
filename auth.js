@@ -50,6 +50,18 @@
   }
   function renderSession(session) {
     const id = session?.user?.id || null;
+    const boardParams = new URLSearchParams(location.search);
+    const boardId = boardParams.get('tablica');
+    const boardInvite = boardParams.get('zaproszenie');
+    const boardUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+    if (id && boardUuid.test(boardId || '')) {
+      const boardUrl = new URL('whiteboard.html', location.href);
+      boardUrl.searchParams.set('id', boardId);
+      boardUrl.searchParams.set('view', 'student');
+      if (boardUuid.test(boardInvite || '')) boardUrl.searchParams.set('zaproszenie', boardInvite);
+      location.replace(boardUrl.href);
+      return;
+    }
     const changed = id !== userId;
     userId = id;
     if (changed || !window.tooweeAccount) {
