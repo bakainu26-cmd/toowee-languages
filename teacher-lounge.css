@@ -691,3 +691,11 @@ body[data-portal-mode=teacher][data-teacher-layout=compact]:not(.activity-focus)
 }
 .teacher-profile-banner .teacher-profile-breadcrumb:hover {text-decoration:underline}
 .teacher-profile-banner h2 {max-width:100%;overflow-wrap:anywhere}
+
+/* Nested links share typography across language, section and pupil menus. */
+body[data-portal-mode=teacher] #teacherSidebar #teacherEntry :is(#teacherLanguageList,.teacher-sidebar-submenu) button:not(.teacher-sidebar-toggle) {
+  font:600 14px/1.35 Arial,sans-serif;
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
