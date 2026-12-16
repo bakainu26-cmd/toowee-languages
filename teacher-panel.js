@@ -74,7 +74,7 @@
  }
  function shareFromLibrary(profile,folders){
   showMaterialForm('Biblioteka słówek',(area,note)=>{
-   const form=node('form'),filters=node('div'),kind=node('select'),folderFilter=node('select'),search=input();
+   const form=node('form'),filters=node('div'),kind=node('select'),studentFilter=node('select'),search=input();
    const results=node('div'),preview=node('ul'),destination=node('select'),save=node('button','Udostępnij');
    form.className='shared-library-picker';filters.className='shared-library-filters';
    results.className='shared-library-results';results.setAttribute('role','group');results.setAttribute('aria-label','Materiały z biblioteki');
@@ -82,7 +82,10 @@
    const libraryFolders=[...data.folders],librarySets=[...data.sets];
    const folderById=new Map(libraryFolders.map(f=>[f.id,f]));
    const normalize=value=>value.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l');
-   let selection=null;
+   const pupils=allProfiles().filter(p=>p.id!==profile.id);
+   const pupilName=p=>[p.first_name,p.last_name].filter(Boolean).join(' ');
+   const namesById=new Map(pupils.map(p=>[p.id,pupilName(p)]));
+   let selection=null,shared=null,loading=false,filterRequest=0;
 
    function lineage(id){
     const chain=[],seen=new Set();
@@ -97,13 +100,12 @@
    const labelFor=item=>languageNames[item.lang]||item.lang||'';
    const byName=(a,b)=>a.localeCompare(b,'pl');
    kind.add(new Option('Listy słówek','set'));kind.add(new Option('Foldery','folder'));
-   folderFilter.add(new Option('Wszystkie foldery',''));
-   folderFilter.add(new Option('Listy bez folderu','root'));
-   for(const folder of [...libraryFolders].sort((a,b)=>byName(folderPaths.get(a.id),folderPaths.get(b.id)))){
-    folderFilter.add(new Option([folderPaths.get(folder.id),labelFor(folder)].filter(Boolean).join(' · '),folder.id));
+   studentFilter.add(new Option('Cała biblioteka',''));
+   for(const pupil of [...pupils].sort((a,b)=>byName(pupilName(a),pupilName(b)))){
+    studentFilter.add(new Option(pupilName(pupil),pupil.id));
    }
    search.type='search';search.placeholder='Szukaj listy lub folderu…';
-   field(filters,'Szukaj',search);field(filters,'Filtruj po folderze',folderFilter);field(filters,'Pokaż',kind);
+   field(filters,'Szukaj',search);field(filters,'Materiały ucznia',studentFilter);field(filters,'Pokaż',kind);
    form.append(filters,results,preview);
    field(form,'Folder docelowy u ucznia',destination);
    form.append(save);area.append(form);
@@ -123,12 +125,19 @@
     save.disabled=!selection;
    }
    function renderResults(){
-    const filter=folderFilter.value,query=normalize(search.value.trim());
+    const filter=studentFilter.value,query=normalize(search.value.trim());
     const all=kind.value==='set'?librarySets:libraryFolders;
+    const sharedIds=new Set((kind.value==='set'?shared?.sets:shared?.folders)?.map(item=>item.id));
+    if(loading){
+     results.replaceChildren(node('p','Wczytywanie materiałów ucznia…'));
+     updateSelection();
+     return;
+    }
     const matches=all.filter(item=>{
      const folderId=kind.value==='set'?item.folder_id:item.id;
-     const inFolder=!filter||(filter==='root'?!item.folder_id&&kind.value==='set':lineage(folderId).some(folder=>folder.id===filter));
-     return inFolder&&normalize([item.name,folderPaths.get(folderId),labelFor(item)].filter(Boolean).join(' ')).includes(query);
+     const owner=item.profile_id||folderById.get(folderId)?.profile_id;
+     const matchesPupil=!filter||owner===filter||sharedIds.has(item.id);
+     return matchesPupil&&normalize([item.name,folderPaths.get(folderId),labelFor(item),namesById.get(owner)].filter(Boolean).join(' ')).includes(query);
     }).sort((a,b)=>byName(a.name,b.name));
     if(selection&&!matches.some(item=>item.id===selection.id))selection=null;
     results.replaceChildren();
@@ -145,8 +154,21 @@
     if(!matches.length)results.append(node('p','Brak materiałów pasujących do wyszukiwania.'));
     updateSelection();
    }
-   kind.onchange=()=>{selection=null;if(kind.value==='folder'&&folderFilter.value==='root')folderFilter.value='';renderResults();};
-   folderFilter.onchange=search.oninput=renderResults;
+   kind.onchange=()=>{selection=null;renderResults();};
+   search.oninput=renderResults;
+   studentFilter.onchange=async()=>{
+    const pupil=studentFilter.value,request=++filterRequest;
+    selection=null;shared=null;loading=Boolean(pupil);note.textContent='';renderResults();
+    if(!pupil)return;
+    try{
+     const materials=await sharedMaterials('profile',{profile_id:pupil});
+     if(request===filterRequest)shared=materials;
+    }catch(error){
+     if(request===filterRequest)note.textContent='Nie udało się wczytać udostępnionych materiałów ucznia. '+error.message;
+    }finally{
+     if(request===filterRequest){loading=false;renderResults();}
+    }
+   };
    renderResults();
    form.onsubmit=async e=>{
     e.preventDefault();if(!selection||save.disabled)return;
