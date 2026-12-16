@@ -1,24 +1,166 @@
 'use strict';
-// One code entry point; game modules retain their own sessions, tokens and rules.
-(()=>{
- const dialog=document.createElement('dialog');dialog.className='tw-game-join';dialog.id='gameJoinDialog';
- dialog.innerHTML='<header><h2>Dołącz do gry</h2><button type="button" aria-label="Zamknij">×</button></header><p>Wpisz kod od nauczyciela. Właściwa gra otworzy się automatycznie.</p><form><label>Kod pokoju<input name="code" required autocomplete="off" spellcheck="false" placeholder="Kod lub link do gry"></label><label>Pseudonim w grze<input name="nickname" required maxlength="32" autocomplete="nickname"></label><button type="submit">Dołącz do gry</button></form><p role="status" aria-live="polite"></p>';
- document.body.append(dialog);const form=dialog.querySelector('form'),code=form.elements.code,name=form.elements.nickname,submit=form.querySelector('button'),status=dialog.querySelector('[role=status]');let version=0,busy=false;
- const avatarPicker=window.TooWeeCatAvatars?.picker(form);if(avatarPicker){form.querySelector('.tw-cat-picker legend').textContent='Twój kotek w Saszetkach Sophie';form.insertBefore(form.querySelector('.tw-cat-picker'),submit);}
- function close(){if(busy)return;version++;dialog.close();}dialog.querySelector('header button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
- function parse(value){value=value.trim();if(/^https?:\/\//i.test(value)){let u;try{u=new URL(value);}catch{throw Error('Nieprawidłowy link do gry.');}if(u.origin!==location.origin)throw Error('Wklej link do gry z TooWee Languages.');value=u.searchParams.get('pictionary')||u.searchParams.get('room')||u.searchParams.get('kolekcje')||u.searchParams.get('pokoj')||'';}if(!/^(?:P[a-f0-9]{8}|[a-f0-9]{8}|[a-f0-9]{32}|[0-9]{6})$/i.test(value))throw Error('Sprawdź kod pokoju lub wklej pełny link do gry.');return value.length===32?value.toLowerCase():value.toUpperCase();}
- window.openTooWeeGameJoin=()=>{version++;status.textContent='';if(!dialog.open)dialog.showModal();code.focus();};
- form.onsubmit=async e=>{e.preventDefault();if(busy)return;const current=version;busy=true;submit.disabled=true;avatarPicker?.disable(true);status.textContent='Łączenie z grą…';try{let room=parse(code.value),kind;const nickname=name.value.trim();if(!nickname)throw Error('Wpisz pseudonim.');if(/^\d{6}$/.test(room)){
- const result=await window.tooweeAccount?.client.rpc('toowee_game_invite_resolve',{p_pin:room});if(current!==version)return;
- if(result?.error)throw Error('Nie udało się sprawdzić kodu. Spróbuj ponownie.');
- if(!result?.data)throw Error('Nie znaleziono aktywnej gry z tym kodem.');
- ({kind,code:room}=result.data);
- if(kind==='homework'){const url=new URL(location.pathname,location.origin);url.searchParams.set('homework',room);location.assign(url.href);return;}
- }if(room.startsWith('P')){if(!window.TooWeePictionary)throw Error('Odśwież stronę, aby dołączyć do Pictionary.');await window.TooWeePictionary.join(room,nickname);if(current===version)dialog.close();return;}if(room.length===32){try{sessionStorage.setItem('toowee-join-dice',JSON.stringify({code:room,nickname}));}catch{}const url=new URL('magic-dice-player.html',location.href);url.searchParams.set('room',room);location.assign(url.href);return;}
- let joined=false;for(const join of kind==='collections'?[window.joinCollectionsByCode]:kind==='sophie'?[window.joinSophieByCode]:[window.joinCollectionsByCode,window.joinSophieByCode]){if(current!==version)return;if(typeof join!=='function')continue;try{await join(room,nickname,avatarPicker?.value||1);joined=true;break;}catch(error){if(!/Nie znaleziono pokoju|jednorazowej konfiguracji bazy/.test(error.message))throw error;}}
- if(!joined)throw Error('Nie znaleziono pokoju. Sprawdź kod od nauczyciela.');if(current===version)dialog.close();
- }catch(error){if(current===version)status.textContent=error.message;}finally{busy=false;submit.disabled=false;avatarPicker?.disable(false);}};
- // The public and student buttons share this neutral entry point.
- const entry=document.getElementById('openSophieJoin');if(entry)entry.onclick=()=>window.openTooWeeGameJoin();
- window.addEventListener('toowee-account',()=>{version++;if(dialog.open)dialog.close();name.value='';avatarPicker?.set(1);status.textContent='';});
+
+(() => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'tw-game-join';
+  dialog.id = 'gameJoinDialog';
+  dialog.dataset.dialogLayout = 'viewport';
+  dialog.innerHTML = `
+    <header><h2>Graj</h2><button type="button" aria-label="Zamknij">×</button></header>
+    <p class="tw-join-progress"></p>
+    <form>
+      <section data-step="0"><label>Kod gry<input name="code" autocomplete="off" spellcheck="false" placeholder="Kod lub link do gry"></label></section>
+      <section data-step="1" hidden><label>Nazwa gracza<input name="nickname" maxlength="32" autocomplete="nickname" placeholder="Jak mamy Cię nazwać?"></label></section>
+      <section data-step="2" hidden></section>
+      <div class="tw-join-actions">
+        <button type="button" data-back>Wróć</button>
+        <button type="submit"><span aria-hidden="true">🐾</span> <span data-action>Dalej</span></button>
+      </div>
+    </form>
+    <p role="status" aria-live="polite"></p>`;
+  document.body.append(dialog);
+
+  const form = dialog.querySelector('form');
+  const codeInput = form.elements.code;
+  const nameInput = form.elements.nickname;
+  const sections = [...form.querySelectorAll('[data-step]')];
+  const submit = form.querySelector('[type=submit]');
+  const back = form.querySelector('[data-back]');
+  const status = dialog.querySelector('[role=status]');
+  const avatarPicker = window.TooWeeCatAvatars?.picker(sections[2]);
+  let step = 0;
+  let generation = 0;
+  let busy = false;
+  let room;
+
+  function showStep(next) {
+    step = next;
+    sections.forEach((section, index) => { section.hidden = index !== step; });
+    back.hidden = step === 0;
+    dialog.querySelector('.tw-join-progress').textContent =
+      `Krok ${step + 1} z 3 · ${['Kod gry', 'Nazwa gracza', 'Awatar'][step]}`;
+    submit.querySelector('[data-action]').textContent = step === 2 ? 'Graj' : 'Dalej';
+    status.textContent = '';
+    sections[step].querySelector('input,button[aria-pressed=true],button')?.focus();
+  }
+
+  function close() {
+    generation++;
+    busy = false;
+    submit.disabled = back.disabled = false;
+    avatarPicker?.disable(false);
+    dialog.close();
+  }
+
+  dialog.querySelector('header button').onclick = close;
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  back.onclick = () => showStep(step - 1);
+
+  window.openTooWeeGameJoin = () => {
+    generation++;
+    busy = false;
+    room = null;
+    form.reset();
+    submit.disabled = back.disabled = false;
+    avatarPicker?.disable(false);
+    try { avatarPicker?.set(localStorage.getItem('toowee-game-avatar') || 1); } catch {}
+    if (!dialog.open) dialog.showModal();
+    showStep(0);
+  };
+
+  async function resolveRoom(value) {
+    value = value.trim();
+    let kind;
+    if (/^https?:\/\//i.test(value)) {
+      let url;
+      try { url = new URL(value); } catch { throw Error('Nieprawidłowy link do gry.'); }
+      if (url.origin !== location.origin) throw Error('Wklej link do gry z TooWee Languages.');
+      const routes = {pictionary:'pictionary',room:'dice',kolekcje:'collections',pokoj:'sophie',homework:'homework'};
+      const key = Object.keys(routes).find(key => url.searchParams.has(key));
+      kind = routes[key];
+      value = url.searchParams.get(key) || '';
+    }
+    if (/^\d{6}$/.test(value)) {
+      const result = await window.tooweeAccount?.client.rpc('toowee_game_invite_resolve', {p_pin:value});
+      if (result?.error) throw Error('Nie udało się sprawdzić kodu. Spróbuj ponownie.');
+      if (!result?.data) throw Error('Nie znaleziono aktywnej gry z tym kodem.');
+      return result.data;
+    }
+    if (/^P[a-f0-9]{8}$/i.test(value)) return {kind:'pictionary',code:value.toUpperCase()};
+    if (/^[a-f0-9]{32}$/i.test(value)) return {kind:'dice',code:value.toLowerCase()};
+    if (/^[a-f0-9]{64}$/i.test(value)) return {kind:'homework',code:value.toLowerCase()};
+    if (/^[a-f0-9]{8}$/i.test(value)) return {kind,code:value.toUpperCase()};
+    throw Error('Sprawdź kod gry lub wklej pełny link do gry.');
+  }
+
+  async function join(room, nickname, avatar, current) {
+    const {kind, code} = room;
+    if (kind === 'pictionary' && window.TooWeePictionary) {
+      await window.TooWeePictionary.join(code, nickname);
+      return;
+    }
+    if (kind === 'homework' && window.joinHomeworkByCode) {
+      await window.joinHomeworkByCode(code, nickname);
+      return;
+    }
+    if (kind === 'dice') {
+      try { sessionStorage.setItem('toowee-join-dice', JSON.stringify({code, nickname})); } catch {}
+      const url = new URL('magic-dice-player.html', location.href);
+      url.searchParams.set('room', code);
+      location.assign(url.href);
+      return;
+    }
+    const handlers = {collections:window.joinCollectionsByCode, sophie:window.joinSophieByCode};
+    for (const handler of kind ? [handlers[kind]] : Object.values(handlers)) {
+      if (generation !== current) return;
+      if (typeof handler !== 'function') continue;
+      try {
+        await handler(code, nickname, avatar);
+        return;
+      } catch (error) {
+        if (kind || !/Nie znaleziono pokoju|jednorazowej konfiguracji bazy/.test(error.message)) throw error;
+      }
+    }
+    throw Error('Nie znaleziono pokoju. Sprawdź kod od nauczyciela.');
+  }
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    const nickname = nameInput.value.trim();
+    if (step === 1) {
+      if (nickname) showStep(2);
+      else status.textContent = 'Wpisz nazwę gracza.';
+      return;
+    }
+    const current = generation;
+    busy = submit.disabled = back.disabled = true;
+    avatarPicker?.disable(true);
+    status.textContent = step === 0 ? 'Sprawdzam kod…' : 'Łączenie z grą…';
+    try {
+      if (step === 0) {
+        const resolved = await resolveRoom(codeInput.value);
+        if (current !== generation) return;
+        room = resolved;
+        showStep(1);
+      } else {
+        const avatar = avatarPicker?.value || 1;
+        try { localStorage.setItem('toowee-game-avatar', String(avatar)); } catch {}
+        await join(room, nickname, avatar, current);
+        if (current === generation) close();
+      }
+    } catch (error) {
+      if (current === generation) status.textContent = error.message;
+    } finally {
+      if (current === generation) {
+        busy = submit.disabled = back.disabled = false;
+        avatarPicker?.disable(false);
+        if (step === 1 && !status.textContent) nameInput.focus();
+      }
+    }
+  };
+
+  const entry = document.getElementById('openSophieJoin');
+  if (entry) entry.onclick = () => window.openTooWeeGameJoin();
+  window.addEventListener('toowee-account', close);
 })();

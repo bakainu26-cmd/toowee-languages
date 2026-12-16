@@ -700,3 +700,22 @@ body[data-portal-mode=teacher] #teacherSidebar #teacherEntry :is(#teacherLanguag
   white-space:normal;
   overflow-wrap:anywhere;
 }
+
+body[data-portal-mode=teacher] #teacherSidebar{
+  display:flex;
+  flex-direction:column;
+}
+body[data-portal-mode=teacher] #teacherSidebar>*{flex-shrink:0}
+body[data-portal-mode=teacher] #teacherSidebar>.tw-global-tools{
+  margin-top:auto;
+  padding-top:14px;
+}
+body[data-portal-mode=teacher] #teacherSidebar>#teacherSettingsButton{
+  margin-top:10px;
+}
+body[data-portal-mode=teacher] #teacherSidebar>.tw-global-tools::after{
+  content:'';
+  display:block;
+  border-bottom:1px solid #d6c3df;
+  margin-top:6px;
+}
