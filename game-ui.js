@@ -16,7 +16,25 @@
  function GameSetupLayout(root){if(!root)return;mark(root,'tw-game-ui');mark(root,'tw-game-setup');const header=root.querySelector('.toowee-setup-heading');GameHeader(header);header?.querySelector('.tw-game-controls')?.prepend(...header.querySelectorAll(':scope > button'));const footer=root.querySelector('.toowee-setup-footer');mark(footer,'tw-game-footer');GameControls(footer?.querySelector('.toowee-setup-actions'));}
  function GameResultsScreen(root){if(!root)return;mark(root,'tw-game-results');if(!root.hasAttribute('aria-label')){root.setAttribute('aria-label','Wyniki gry');root.dataset.gameResultsLabel='true';}const heading=root.querySelector('h2,h3,h4');mark(heading,'tw-game-results-title');for(const actions of root.querySelectorAll('.actions,.controls,.magic-report-tabs'))GameControls(actions);}
  function GameWaitingRoom(root,o={}){GameLayout(root,{kind:o.kind,role:o.host?'host':'player',phase:o.active?'playing':'waiting',header:root.querySelector('.tw-online-header'),body:root.querySelector('.tw-online-body'),footer:root.querySelector('.tw-online-footer')});GameFeedback(root.querySelector('.tw-online-feedback'));}
- window.TooWeeGameUI=Object.freeze({GameLayout,GameHeader,GameControls,GameFeedback,GameSetupLayout,GameWaitingRoom,GameResultsScreen});
+ function openPage(root){
+  if(root.open)return;
+  root.dataset.gamePage='';
+  root.dataset.dialogLayout='viewport';
+  document.body.append(root);
+  if(root.show)root.show();
+  else root.setAttribute('open','');
+  const heading=root.querySelector('h1,h2,h3');
+  if(heading)heading.tabIndex=-1;
+  (heading||root.querySelector('button,input'))?.focus({preventScroll:true});
+ }
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.defaultPrevented)return;
+  const open=[...document.querySelectorAll('dialog[open]')].at(-1);
+  if(!open?.matches('[data-game-page]'))return;
+  event.preventDefault();
+  if(open.dispatchEvent(new Event('cancel',{cancelable:true})))open.close();
+ });
+ window.TooWeeGameUI=Object.freeze({GameLayout,GameHeader,GameControls,GameFeedback,GameSetupLayout,GameWaitingRoom,GameResultsScreen,openPage});
  // Standalone pages do not load the main portal's activity-focus controller.
  function standalone(){const main=document.querySelector('body[data-magic-player] main');if(main){GameLayout(main,{kind:'dice',phase:'setup',role:'player',viewport:true,header:main.querySelector('h1'),feedback:document.getElementById('notice')});const controls=main.querySelector('h1 .tw-game-controls');if(controls){const exit=document.createElement('button');exit.type='button';exit.textContent='Wyjdź';exit.onclick=()=>window.location.assign('./');controls.append(exit);}}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',standalone,{once:true});else standalone();

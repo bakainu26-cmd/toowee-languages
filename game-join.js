@@ -7,7 +7,7 @@
   screen.hidden = true;
   screen.setAttribute('aria-labelledby', 'gameJoinTitle');
   screen.innerHTML = `
-    <header><h2 id="gameJoinTitle">Dołącz do gry</h2><button type="button">Wróć do poprzedniego widoku</button></header>
+    <div class="tw-join-header"><h2 id="gameJoinTitle">Dołącz do gry</h2><button type="button">Wróć do poprzedniego widoku</button></div>
     <p class="tw-join-progress"></p>
     <form>
       <section data-step="0"><label>Kod gry<input name="code" autocomplete="off" spellcheck="false" placeholder="Kod lub link do gry"></label></section>
@@ -54,7 +54,7 @@
     delete document.body.dataset.gameJoin;
   }
 
-  screen.querySelector('header button').onclick = () => {
+  screen.querySelector('.tw-join-header button').onclick = () => {
     close();
     opener?.focus();
   };

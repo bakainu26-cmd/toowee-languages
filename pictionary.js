@@ -27,7 +27,7 @@
   let account, state, classroom, interval, session = 0, readPending = false, busy = false, status, timer, canvas, pen, pendingStroke, queue = [], sceneKey = '';
   let strokeRequest;
   let ink = colors[0], thickness = 5, paintFrame = 0;
-  const open = () => { if (!dialog.open) dialog.showModal(); };
+  const open = () => { if (!dialog.open){if(window.TooWeeGameUI?.openPage)window.TooWeeGameUI.openPage(dialog);else dialog.showModal();} };
   function reset() {
     session++;
     clearInterval(interval);
