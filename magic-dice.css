@@ -203,3 +203,15 @@ body[data-magic-player=true] #gameResult.magic-result-confirmation p{margin:0}
 #magicDiceHostDialog .magic-report-board{width:min(100%,calc(100dvh - 340px),420px)}
 
 @media(min-width:701px){body[data-magic-player=true].magic-player-finished{height:100dvh;overflow:hidden}body[data-magic-player=true].magic-player-finished>main{box-sizing:border-box;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:12px 16px}body[data-magic-player=true] #gameResult.magic-standalone-results{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:12px}#gameResult.magic-standalone-results .magic-report-layout{flex:1;min-height:0}}
+
+body[data-magic-player] > main.tw-game-ui{width:100%;max-width:none}
+body[data-magic-player] > main.tw-game-ui[data-game-phase=playing]{overflow:auto}
+body[data-magic-player] main.tw-game-ui > #magicDiceGame{width:100%;max-width:none}
+@media(min-width:761px){
+  body[data-magic-player] #magicDiceGame:not(.magic-finished) .magic-board{
+    width:min(100%,46vw,calc(100dvh - 175px),680px);
+  }
+  body[data-magic-player] #magicDiceGame:not(.magic-finished) .magic-layout{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  }
+}

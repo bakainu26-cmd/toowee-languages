@@ -144,3 +144,34 @@ dialog.tw-lobby-mode:has(.tw-online-header)>.tw-dialog-x,
   body[data-portal-mode=teacher] #teacherControls .tw-game-setup.toowee-clear-setup>.tw-game-header{grid-template-columns:auto minmax(0,1fr)}
   :is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui) .tw-game-header>.tw-game-controls{grid-column:1/-1}
 }
+
+/* A game screen takes over the viewport in the current tab. */
+body:has(>dialog[data-game-page][open]){overflow:hidden}
+body:has(>dialog[data-game-page][open]) > :not(dialog){visibility:hidden}
+body > dialog[data-game-page][open]{
+  position:fixed!important;
+  inset:0!important;
+  width:100%!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:100dvh!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  box-sizing:border-box;
+  background-color:#fff9f3;
+  z-index:2000;
+  overscroll-behavior:contain;
+}
+body > dialog[data-game-page][open]:not(.tw-game-viewport){overflow:auto}
+body > dialog[data-game-page][open]:has(~dialog[data-game-page][open]){visibility:hidden}
+body > #magicDiceCorrectionDialog[data-game-page][open]{
+  display:grid;
+  place-items:center;
+  padding:clamp(20px,5vw,64px);
+}
+.magic-correction-content{width:min(100%,960px)}
+#magicDiceCorrectionDialog .magic-correction-content h2{font-size:clamp(28px,4vw,48px)}
+#magicDiceCorrectionDialog .magic-correction-prompt{font-size:clamp(22px,3vw,35px)}
+#magicDiceCorrectionDialog .magic-correction-solution{font-size:clamp(27px,4vw,44px)}
+#magicDiceCorrectionDialog .magic-correction-content button{min-height:52px;font-weight:650}

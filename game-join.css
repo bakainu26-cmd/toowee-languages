@@ -13,10 +13,10 @@ body[data-game-join=open] > :is(#portalHome,.student-hero){display:none!importan
   background:radial-gradient(ellipse at 100% 0%,#f2e3ef,transparent 58%),#fffaf4;
   color:#583357;
 }
-.tw-game-join header,.tw-game-join form,.tw-game-join > p{max-width:760px;margin-inline:auto}
-.tw-game-join header>button{background:#eee3ef;color:#583357}
-@media(max-width:550px){.tw-game-join header{flex-wrap:wrap}}
-.tw-game-join header{display:flex;align-items:center;justify-content:space-between;gap:16px}.tw-game-join h2{font:700 30px Georgia,serif;margin:0}.tw-game-join form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}.tw-game-join label{display:grid;gap:8px;font-weight:600}.tw-game-join input{box-sizing:border-box;width:100%;min-width:0;min-height:50px;padding:12px;border:1px solid #dac5e4;border-radius:12px;font:inherit;background:white}.tw-game-join form>button{grid-column:1/-1;min-height:50px}.tw-game-join button{border:0;border-radius:14px;background:#754477;color:white;padding:12px 20px;font:600 16px Arial,sans-serif;cursor:pointer}.tw-game-join [role=status]{min-height:26px;margin-bottom:0}.tw-game-join button:disabled{opacity:.65}.tw-game-join input:focus-visible,.tw-game-join button:focus-visible{outline:3px solid #b99ce0;outline-offset:3px}@media(max-width:600px){.tw-game-join form{grid-template-columns:minmax(0,1fr)}.tw-game-join h2{font-size:26px}}
+.tw-game-join .tw-join-header,.tw-game-join form,.tw-game-join > p{max-width:760px;margin-inline:auto}
+.tw-game-join .tw-join-header>button{background:#eee3ef;color:#583357}
+@media(max-width:550px){.tw-game-join .tw-join-header{flex-wrap:wrap}}
+.tw-game-join .tw-join-header{display:flex;align-items:center;justify-content:space-between;gap:16px}.tw-game-join h2{font:700 30px Georgia,serif;margin:0}.tw-game-join form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}.tw-game-join label{display:grid;gap:8px;font-weight:600}.tw-game-join input{box-sizing:border-box;width:100%;min-width:0;min-height:50px;padding:12px;border:1px solid #dac5e4;border-radius:12px;font:inherit;background:white}.tw-game-join form>button{grid-column:1/-1;min-height:50px}.tw-game-join button{border:0;border-radius:14px;background:#754477;color:white;padding:12px 20px;font:600 16px Arial,sans-serif;cursor:pointer}.tw-game-join [role=status]{min-height:26px;margin-bottom:0}.tw-game-join button:disabled{opacity:.65}.tw-game-join input:focus-visible,.tw-game-join button:focus-visible{outline:3px solid #b99ce0;outline-offset:3px}@media(max-width:600px){.tw-game-join form{grid-template-columns:minmax(0,1fr)}.tw-game-join h2{font-size:26px}}
 
 /* Keep the keyboard focus ring inside labelled controls in app dialogs. */
 dialog label :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea):focus-visible {
@@ -41,8 +41,8 @@ dialog label :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
 .pictionary-join-screen .pictionary-join [role=status] {margin:0;min-height:0}
 .pictionary-join-screen .pictionary-join [role=status]:empty {display:none}
 
-.tw-game-join header{padding:0}
-.tw-game-join .tw-join-progress{margin:12px 0 0;color:#785777;font-weight:650}
+.tw-game-join .tw-join-header{padding:0;background:transparent;border:0;box-shadow:none}
+.tw-game-join .tw-join-progress{margin:12px auto 0;color:#785777;font-weight:650}
 .tw-game-join form{grid-template-columns:minmax(0,1fr)}
 .tw-game-join [hidden]{display:none!important}
 .tw-game-join form input{outline-offset:3px}
