@@ -129,7 +129,7 @@ function renderLibrary() {
   const options = activeFolders().map(f => '<option value="' + safe(f.id) + '">' + safe(f.name) + '</option>').join('');
   const selected = byId('wordFolder').value;
   const filter = byId('filterFolder').value;
-  byId('wordFolder').innerHTML = '<option value="">Wybierz listę słówek</option>' + options;
+  byId('wordFolder').innerHTML = '<option value="">Wybierz listę słówek</option>' + activeFolders().filter(f=>!f.shared).map(f=>'<option value="'+safe(f.id)+'">'+safe(f.name)+'</option>').join('');
   byId('wordFolder').value = selected;
   byId('filterFolder').innerHTML = '<option value="">Wszystkie foldery</option>' + options;
   byId('filterFolder').value = filter;
@@ -153,8 +153,7 @@ function renderWords() {
     [w.word,w.reading,w.translation,w.lang].some(v => String(v).toLocaleLowerCase().includes(q))).map(w =>
     '<tr><td><strong>' + safe(w.word) + '</strong></td><td>' + safe(w.reading) +
     '</td><td>' + safe(w.translation) + '</td><td>' + safe(library.folders.find(f => f.id === w.folder_id)?.name || '—') +
-    '</td><td><div class="actions"><button class="alt" data-edit="' + safe(w.id) + '">Edytuj</button>' +
-    '<button class="danger" data-delete="' + safe(w.id) + '">Usuń</button></div></td></tr>').join('') ||
+    '</td><td>' + (w.shared?'Udostępnione':'<div class="actions"><button class="alt" data-edit="' + safe(w.id) + '">Edytuj</button><button class="danger" data-delete="' + safe(w.id) + '">Usuń</button></div>') + '</td></tr>').join('') ||
     '<tr><td colspan="5">' + (ready ? 'Brak słówek dla tego wyszukiwania.' : 'Zaloguj się i wczytaj bibliotekę.') + '</td></tr>';
   if(window.TooWeeTools)for(const row of byId('wordRows').querySelectorAll('tr')){const id=row.querySelector('[data-edit]')?.dataset.edit,word=library.words.find(w=>w.id===id);if(word)window.TooWeeTools.renderImage(row.firstElementChild,word);}
   controls();
@@ -185,6 +184,13 @@ async function loadLibrary() {
   try {
     const [words,folders] = await Promise.all([fetchAll('vocabulary_words',id),fetchAll('vocabulary_folders',id)]);
     if (version !== libraryRevision || id !== account?.userId) return;
+    const shares=await account.client.rpc('toowee_shared_materials',{p_action:'student',p_data:{}});
+    if (version !== libraryRevision || id !== account?.userId) return;
+    if(shares.error&&!['PGRST202','42883'].includes(shares.error.code))throw shares.error;
+    const shared=shares.data?.sets?shares.data:{sets:[],folders:[],words:[]};
+    for(const word of shared.words)if(!words.some(w=>w.id===word.id))words.push(word);
+    for(const set of shared.sets)if(!folders.some(f=>f.id===set.id))folders.push(set);
+    window.tooweeSharedStudentOrganization={folders:shared.folders,sets:shared.sets};
     await window.refreshMaterialSources?.();
     if (version !== libraryRevision || id !== account?.userId) return;
     library = {words,folders};
@@ -211,6 +217,7 @@ window.addEventListener('toowee-account', event => {
   const version = ++libraryRevision;
   ready = false; saving = false;
   library = {words:[],folders:[]};
+  window.tooweeSharedStudentOrganization=null;
   cancelEdit(); byId('folderForm').reset(); byId('search').value = ''; byId('filterFolder').value = '';
   clearQuiz(); renderLibrary();
   byId('storageBadge').textContent = account.userId ? 'Ładowanie biblioteki…' : 'Zaloguj się, aby zapisywać';
