@@ -719,3 +719,24 @@ body[data-portal-mode=teacher] #teacherSidebar>.tw-global-tools::after{
   border-bottom:1px solid #d6c3df;
   margin-top:6px;
 }
+
+.shared-library-entry{display:inline-flex;align-items:center;gap:8px}
+.shared-library-entry img{width:26px;height:26px;object-fit:contain;flex:none}
+#teacherMaterialDialog:has(.shared-library-picker){width:min(920px,94vw);max-width:94vw}
+.shared-library-picker{display:grid;gap:14px}
+.shared-library-filters{display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px}
+.shared-library-filters label{display:grid;min-width:0;gap:5px}
+.shared-library-filters :is(input,select){min-width:0;width:100%;margin:0}
+.shared-library-results{
+  min-height:100px;max-height:min(37dvh,350px);overflow:auto;
+  border:1px solid #e4d4e5;border-radius:12px;background:#fffaf4;
+}
+.shared-library-results label{display:flex;align-items:center;gap:12px;margin:0;padding:9px 14px}
+.shared-library-results label+label{border-top:1px solid #eee4ed}
+.shared-library-results label:has(input:checked){background:#eee3f0}
+.shared-library-results input[type=radio]{width:auto;margin:0;accent-color:#795479;flex:none}
+.shared-library-results span{display:grid;gap:2px;overflow-wrap:anywhere;min-width:0}
+.shared-library-results small{color:#785977}
+.shared-library-results p{margin:14px}
+.shared-library-preview{max-height:110px;overflow:auto;margin:0;padding-left:28px}
+@media(max-width:640px){.shared-library-filters{grid-template-columns:minmax(0,1fr)}}
