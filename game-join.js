@@ -1,12 +1,13 @@
 'use strict';
 
 (() => {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'tw-game-join';
-  dialog.id = 'gameJoinDialog';
-  dialog.dataset.dialogLayout = 'viewport';
-  dialog.innerHTML = `
-    <header><h2>Graj</h2><button type="button" aria-label="Zamknij">×</button></header>
+  const screen = document.createElement('section');
+  screen.className = 'tw-game-join';
+  screen.id = 'gameJoinScreen';
+  screen.hidden = true;
+  screen.setAttribute('aria-labelledby', 'gameJoinTitle');
+  screen.innerHTML = `
+    <header><h2 id="gameJoinTitle">Dołącz do gry</h2><button type="button">Wróć do poprzedniego widoku</button></header>
     <p class="tw-join-progress"></p>
     <form>
       <section data-step="0"><label>Kod gry<input name="code" autocomplete="off" spellcheck="false" placeholder="Kod lub link do gry"></label></section>
@@ -18,15 +19,15 @@
       </div>
     </form>
     <p role="status" aria-live="polite"></p>`;
-  document.body.append(dialog);
+  (document.querySelector('main') || document.body).append(screen);
 
-  const form = dialog.querySelector('form');
+  const form = screen.querySelector('form');
   const codeInput = form.elements.code;
   const nameInput = form.elements.nickname;
   const sections = [...form.querySelectorAll('[data-step]')];
   const submit = form.querySelector('[type=submit]');
   const back = form.querySelector('[data-back]');
-  const status = dialog.querySelector('[role=status]');
+  const status = screen.querySelector('[role=status]');
   const avatarPicker = window.TooWeeCatAvatars?.picker(sections[2]);
   let step = 0;
   let generation = 0;
@@ -37,7 +38,7 @@
     step = next;
     sections.forEach((section, index) => { section.hidden = index !== step; });
     back.hidden = step === 0;
-    dialog.querySelector('.tw-join-progress').textContent =
+    screen.querySelector('.tw-join-progress').textContent =
       `Krok ${step + 1} z 3 · ${['Kod gry', 'Nazwa gracza', 'Awatar'][step]}`;
     submit.querySelector('[data-action]').textContent = step === 2 ? 'Graj' : 'Dalej';
     status.textContent = '';
@@ -49,11 +50,21 @@
     busy = false;
     submit.disabled = back.disabled = false;
     avatarPicker?.disable(false);
-    dialog.close();
+    screen.hidden = true;
+    delete document.body.dataset.gameJoin;
   }
 
-  dialog.querySelector('header button').onclick = close;
-  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  screen.querySelector('header button').onclick = () => {
+    close();
+    opener?.focus();
+  };
+  document.addEventListener('click', event => {
+    if (screen.hidden) return;
+    const nav = event.target.closest('#teacherSidebar button, #studentSidebar button, .site-logo-button');
+    if (nav && !nav.matches('#teacherPlayEntry, #studentJoinGame')) close();
+  }, true);
+  let opener;
+
   back.onclick = () => showStep(step - 1);
 
   window.openTooWeeGameJoin = () => {
@@ -64,7 +75,10 @@
     submit.disabled = back.disabled = false;
     avatarPicker?.disable(false);
     try { avatarPicker?.set(localStorage.getItem('toowee-game-avatar') || 1); } catch {}
-    if (!dialog.open) dialog.showModal();
+    opener = document.activeElement;
+    document.body.dataset.gameJoin = 'open';
+    screen.hidden = false;
+    screen.scrollIntoView?.({block:'start'});
     showStep(0);
   };
 
@@ -162,5 +176,7 @@
 
   const entry = document.getElementById('openSophieJoin');
   if (entry) entry.onclick = () => window.openTooWeeGameJoin();
-  window.addEventListener('toowee-account', close);
+  for (const event of ['toowee-account', 'toowee-role', 'toowee-tab']) {
+    window.addEventListener(event, () => { if (!screen.hidden) close(); });
+  }
 })();
