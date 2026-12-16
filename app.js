@@ -184,7 +184,7 @@ async function loadLibrary() {
   try {
     const [words,folders] = await Promise.all([fetchAll('vocabulary_words',id),fetchAll('vocabulary_folders',id)]);
     if (version !== libraryRevision || id !== account?.userId) return;
-    const shares=await account.client.rpc('toowee_shared_materials',{p_action:'student',p_data:{}});
+    const shares=await account.client.rpc?.('toowee_shared_materials',{p_action:'student',p_data:{}}) ?? {};
     if (version !== libraryRevision || id !== account?.userId) return;
     if(shares.error&&!['PGRST202','42883'].includes(shares.error.code))throw shares.error;
     const shared=shares.data?.sets?shares.data:{sets:[],folders:[],words:[]};
