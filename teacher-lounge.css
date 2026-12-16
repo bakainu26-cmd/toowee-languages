@@ -731,54 +731,162 @@ body[data-shared-library=open] > main > :not(#teacherSharedLibraryScreen):not(di
 body[data-shared-library=open] > #portalHome{display:none!important}
 body[data-portal-mode=teacher][data-shared-library=open] > main{display:block!important}
 #teacherSharedLibraryScreen{
+  --library-ink:#4d2449;
+  --library-muted:#795c73;
+  --library-plum:#79516f;
+  --library-line:#ddccd9;
+  --library-paper:#fffaf4;
+  --library-lavender:#f0e5f1;
   width:100%;max-width:1120px;margin:0 auto;
   padding:clamp(16px,3vw,34px);
-  border:1px solid #e6d4e4;border-radius:22px;
-  background:radial-gradient(ellipse at 98% 0%,#f0e2ef,transparent 58%),#fff9f3;
+  border:1px solid #e6d4e4;border-radius:26px;
+  background:radial-gradient(ellipse at 98% 0%,#eddfef,transparent 58%),#fbf6ef;
+  color:var(--library-ink);box-shadow:0 6px 24px #6342590b;
 }
-.shared-library-heading,.shared-library-footer{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+#teacherSharedLibraryScreen .shared-library-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:0 0 16px;border-bottom:1px solid #e7d8e2;
 }
-.shared-library-heading h2{margin:0 0 12px}
-.shared-library-details{height:100px;overflow:auto}
-.shared-library-details>label{display:grid;max-width:425px;gap:6px;margin:0}
-.shared-library-details>[hidden]{display:none}
-.shared-library-status{min-height:1.4em;margin:0;flex:1}
+#teacherSharedLibraryScreen .shared-library-heading h2{
+  display:flex;align-items:center;gap:12px;margin:0;
+  color:var(--library-ink);font:600 clamp(24px,2.4vw,32px)/1.2 Georgia,'Times New Roman',serif;
+}
+#teacherSharedLibraryScreen .shared-library-heading h2::before{
+  content:'';flex:none;width:48px;height:48px;
+  background:url('assets/exercise-set-cards.webp') center/contain no-repeat;
+}
+#teacherSharedLibraryScreen .shared-library-heading button{
+  margin:0;padding:11px 17px;border:1px solid #d9c5d9;border-radius:18px;
+  background:#f0e6f0;color:#633b61;box-shadow:0 2px 0 #75516c0b;
+  font-family:inherit;font-size:14px;font-weight:600;line-height:1.35;white-space:normal;
+}
+#teacherSharedLibraryScreen .shared-library-heading button:hover{background:#e8d8e9;border-color:#bb9ab8}
 #teacherSharedLibraryScreen > .shared-library-picker{
   display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;
-  width:100%;margin:12px 0 0;gap:14px;
+  width:100%;margin:16px 0 0;gap:14px;
 }
 #teacherSharedLibraryScreen .shared-library-picker > *{min-width:0}
-#teacherSharedLibraryScreen .shared-library-footer{flex-direction:column;align-items:stretch;gap:6px}
-#teacherSharedLibraryScreen .shared-library-footer button{background:#795477;color:#fff;min-height:44px}
-#teacherSharedLibraryScreen .shared-library-heading button{background:#eee3ef;color:#55364f}
-
-.shared-library-filters{display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px}
-.shared-library-filters label{display:grid;min-width:0;gap:5px}
-.shared-library-filters :is(input,select){min-width:0;width:100%;margin:0}
-.shared-library-results{
+#teacherSharedLibraryScreen .shared-library-filters{
+  display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(150px,.52fr);gap:12px;
+  background:#fffaf390;border:1px solid #e6d7e1;border-radius:20px;padding:14px;
+}
+#teacherSharedLibraryScreen :is(.shared-library-filters,.shared-library-details)>label{
+  position:relative;display:grid;min-width:0;gap:7px;margin:0;
+  color:#63435d;font-size:13px;font-weight:650;line-height:1.35;
+}
+#teacherSharedLibraryScreen :is(.shared-library-filters,.shared-library-details)>label[hidden]{display:none}
+#teacherSharedLibraryScreen :is(.shared-library-filters,.shared-library-details) :is(input,select){
+  display:block;min-width:0;width:100%;height:44px;margin:0;
+  padding:10px 13px;border:1px solid #d7c1d5;border-radius:13px;
+  background-color:#f8f0f7;color:#51344e;box-shadow:inset 0 1px 3px #7c54740a;
+  font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;
+  transition:border-color .15s,background-color .15s,box-shadow .15s;
+}
+#teacherSharedLibraryScreen .shared-library-filters input[type=search]{
+  padding-left:37px;background-color:#fffaf4;
+  background-image:radial-gradient(circle at center,transparent 4px,#997495 4.5px,#997495 5.7px,transparent 6.2px),linear-gradient(45deg,transparent 41%,#997495 42%,#997495 58%,transparent 59%);
+  background-repeat:no-repeat;background-size:16px 16px,8px 8px;background-position:11px center,23px calc(50% + 6px);
+}
+#teacherSharedLibraryScreen input::placeholder{color:#8b7285;opacity:1;font-weight:500}
+#teacherSharedLibraryScreen :is(.shared-library-filters,.shared-library-details) select{
+  appearance:none;cursor:pointer;padding-right:34px;
+  background-image:linear-gradient(45deg,transparent 50%,#8c6688 50%),linear-gradient(135deg,#8c6688 50%,transparent 50%);
+  background-repeat:no-repeat;background-size:6px 6px,6px 6px;
+  background-position:calc(100% - 19px) center,calc(100% - 13px) center;
+}
+#teacherSharedLibraryScreen :is(input,select):hover{border-color:#b997b5}
+#teacherSharedLibraryScreen :is(input,select,button):focus-visible{
+  outline:2px solid #9a7298;outline-offset:2px;
+}
+#teacherSharedLibraryScreen :is(.shared-library-filters,.shared-library-details) :is(input,select):focus{
+  outline:2px solid #b38fb1;outline-offset:1px;background-color:#fffaf5;border-color:#b38fb1;
+  box-shadow:0 0 0 4px #b38fb11c;
+}
+#teacherSharedLibraryScreen select option{background:#fffaf4;color:#51344e}
+@supports (appearance:base-select){
+  #teacherSharedLibraryScreen :is(.shared-library-filters,.shared-library-details) select{
+    appearance:base-select;display:flex;align-items:center;justify-content:space-between;background-image:none;padding-right:12px;
+  }
+  #teacherSharedLibraryScreen select::picker(select){
+    appearance:base-select;margin:5px 0;padding:5px;border:1px solid #d8c4d6;border-radius:14px;
+    background:#fffaf4;box-shadow:0 10px 24px #5d3e5926;
+  }
+  #teacherSharedLibraryScreen select::picker-icon{color:#8c6688;transition:rotate .15s}
+  #teacherSharedLibraryScreen select:open::picker-icon{rotate:180deg}
+  #teacherSharedLibraryScreen select option{padding:9px 12px;border-radius:9px;font:550 14px/1.4 system-ui,sans-serif}
+  #teacherSharedLibraryScreen select option:is(:hover,:focus-visible){background:#f1e5f0;color:#4d2449}
+  #teacherSharedLibraryScreen select option:checked{background:#e8d8e9;color:#53314f}
+  #teacherSharedLibraryScreen select option::checkmark{color:#79516f}
+}
+#teacherSharedLibraryScreen .shared-library-results{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr));
   align-content:start;gap:10px;height:clamp(210px,42dvh,430px);overflow:auto;
-  padding:6px;scrollbar-gutter:stable;
+  padding:5px 9px 8px 3px;scrollbar-gutter:stable;scrollbar-width:thin;
+  scrollbar-color:#c9afc5 #f4ebf2;
 }
-.shared-library-results .shared-library-tile{
+#teacherSharedLibraryScreen .shared-library-results .shared-library-tile{
   position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);
   align-items:center;gap:10px;min-height:84px;margin:0;padding:12px 16px 12px 10px;
-  border:1px solid #e1ccdf;border-radius:15px;background:#f3e8f4;cursor:pointer;
+  border:1px solid #e1ccdf;border-radius:16px;background-color:#f1e5f2;
+  background-image:var(--cozy-grain,none);box-shadow:0 2px 0 #7754740b;cursor:pointer;
+  color:#51344e;transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
-.shared-library-results .shared-library-tile:nth-child(3n){background:#f9ebdc;border-color:#ecdbc8}
-.shared-library-results .shared-library-tile:hover{border-color:#a87fa6}
-.shared-library-results .shared-library-tile:has(input:checked){background:#e8d1e8;border-color:#86557f;box-shadow:0 0 0 1px #86557f}
-.shared-library-results .shared-library-tile:has(input:focus-visible){outline:2px solid #86557f;outline-offset:2px}
-.shared-library-results .shared-library-tile:has(input:checked)::after{
-  content:'✓';position:absolute;right:5px;top:3px;color:#693f67;font-weight:800;
+#teacherSharedLibraryScreen .shared-library-results .shared-library-tile:nth-child(3n){background-color:#faeadb;border-color:#ecdbc8}
+#teacherSharedLibraryScreen .shared-library-results .shared-library-tile:hover{border-color:#a87fa6;background-color:#ecdeed}
+#teacherSharedLibraryScreen .shared-library-results .shared-library-tile:has(input:checked){background-color:#e8d1e8;border-color:#86557f;box-shadow:0 0 0 1px #86557f}
+#teacherSharedLibraryScreen .shared-library-results .shared-library-tile:has(input:focus-visible){outline:2px solid #86557f;outline-offset:2px}
+#teacherSharedLibraryScreen .shared-library-results .shared-library-tile:has(input:checked)::after{
+  content:'✓';position:absolute;right:7px;top:6px;display:grid;place-items:center;
+  width:18px;height:18px;border-radius:50%;background:#79516f;color:#fffaf5;font:700 12px/1 system-ui;
 }
-.shared-library-results input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
-.shared-library-results img{width:42px;height:42px;object-fit:contain}
-.shared-library-results span{display:grid;gap:3px;overflow-wrap:anywhere;min-width:0}
-.shared-library-results small{color:#785977}
-.shared-library-results p{grid-column:1/-1;margin:10px}
-.shared-library-preview{max-height:110px;overflow:auto;margin:0;padding-left:28px}
-@media(max-width:640px){.shared-library-filters{grid-template-columns:minmax(0,1fr)}}
-body[data-teacher-layout=compact] .shared-library-heading h2{display:none}
-body[data-teacher-layout=compact] .shared-library-heading{justify-content:flex-end}
+#teacherSharedLibraryScreen .shared-library-results input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
+#teacherSharedLibraryScreen .shared-library-results img{width:42px;height:42px;object-fit:contain}
+#teacherSharedLibraryScreen .shared-library-results span{display:grid;gap:3px;overflow-wrap:anywhere;min-width:0}
+#teacherSharedLibraryScreen .shared-library-results strong{font-size:14px;line-height:1.35}
+#teacherSharedLibraryScreen .shared-library-results small{color:var(--library-muted);font-size:12px;font-weight:550;line-height:1.35}
+#teacherSharedLibraryScreen .shared-library-results p{
+  grid-column:1/-1;margin:0;padding:18px;background:#fffaf4;border:1px dashed #dcc9d9;
+  border-radius:15px;color:var(--library-muted);text-align:center;
+}
+#teacherSharedLibraryScreen .shared-library-details{
+  height:94px;overflow:auto;display:flex;align-items:center;
+  padding:11px 15px;border:1px solid transparent;border-radius:18px;
+}
+#teacherSharedLibraryScreen .shared-library-details:has(> :not([hidden])){
+  background:#f2e7f2;border-color:#e2d2e1;
+}
+#teacherSharedLibraryScreen .shared-library-details>label{width:min(100%,425px)}
+#teacherSharedLibraryScreen .shared-library-details select{background-color:#fffaf4}
+#teacherSharedLibraryScreen .shared-library-details>[hidden]{display:none}
+#teacherSharedLibraryScreen .shared-library-preview{
+  width:100%;max-height:70px;overflow:auto;margin:0;padding:0 0 0 24px;
+  color:#674660;scrollbar-width:thin;scrollbar-color:#c9afc5 transparent;
+}
+#teacherSharedLibraryScreen .shared-library-preview li{padding:3px 4px;line-height:1.4}
+#teacherSharedLibraryScreen .shared-library-preview li::marker{color:#a67a9f}
+#teacherSharedLibraryScreen .shared-library-footer{
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;
+  padding:12px 0 0;border-top:1px solid #e7d8e2;
+}
+#teacherSharedLibraryScreen .shared-library-status{margin:0;color:#795c73;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#teacherSharedLibraryScreen .shared-library-status:empty{display:none}
+#teacherSharedLibraryScreen .shared-library-footer button{
+  margin:0;min-height:46px;padding:12px 20px;
+  border:1px solid #79516f;border-radius:16px;
+  background:linear-gradient(140deg,#895d80,#71496b);color:#fffaf5;
+  box-shadow:0 3px 0 #63335f28;font-family:inherit;font-size:15px;font-weight:650;
+}
+#teacherSharedLibraryScreen .shared-library-footer button:not(:disabled):hover{background:#683d64;box-shadow:0 3px 0 #63335f45}
+#teacherSharedLibraryScreen .shared-library-footer button:disabled{
+  color:#927990;background:#e8dce8;border-color:#dcccdb;box-shadow:none;cursor:not-allowed;opacity:1;
+}
+@media(max-width:640px){
+  #teacherSharedLibraryScreen .shared-library-filters{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}
+  #teacherSharedLibraryScreen .shared-library-heading h2::before{width:36px;height:36px}
+  #teacherSharedLibraryScreen .shared-library-heading{gap:10px}
+  #teacherSharedLibraryScreen .shared-library-heading button{padding:9px 12px}
+  #teacherSharedLibraryScreen .shared-library-results{height:clamp(210px,42dvh,430px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #teacherSharedLibraryScreen *{transition:none!important}
+}
