@@ -14,11 +14,9 @@
  const help=n('p',o.instructions||'Dołącz do pokoju i poczekaj na rozpoczęcie gry. Odpowiadaj na pytania na swoim urządzeniu.', 'tw-online-help');help.hidden=true;
  const body=n('div',undefined,'tw-online-body'),invite=n('div',undefined,'tw-online-card tw-online-invite'),participants=n('div',undefined,'tw-online-card tw-online-participants');
  const me=(o.players||[]).find(p=>p.me||p.id===o.me);invite.append(n('h3',o.host?'Zaproś uczniów':me?'Jesteś w grze, '+me.name+'!':'Jesteś w grze!'),n('p',o.host?'Udostępnij kod lub link do gry.':o.active?'Możesz rozpocząć rozgrywkę.':'Czekamy, aż prowadzący rozpocznie grę.'));
- const code=n('div',undefined,'tw-online-code');code.append(n('span',o.host?'Kod gry':'Gotowość do gry'),n('strong',o.host?o.code:'Jesteś w pokoju'));if(!o.host)code.append(n('span','Pokój '+o.code));invite.append(code);
- const status=n('p','', 'tw-online-feedback');status.setAttribute('role','status');
- async function copy(value){try{await navigator.clipboard.writeText(value);status.textContent='Skopiowano.';}catch{const input=n('input');input.readOnly=true;input.value=value;status.replaceChildren(input);input.focus();input.select();}}
- if(o.host){const linkLabel=n('label','Link do pokoju','tw-online-link-label'),linkInput=n('input');linkInput.type='text';linkInput.readOnly=true;linkInput.value=o.link||'';linkInput.setAttribute('aria-label','Link do pokoju');linkLabel.append(linkInput);invite.append(linkLabel);const copies=n('div',undefined,'tw-online-copies');copies.append(btn('Kopiuj kod',()=>copy(o.code)),btn('Kopiuj link',()=>copy(o.link)));invite.append(copies);window.appendGameInviteQr?.(invite,o.link);}
- const note=n('div',undefined,'tw-online-note');note.append(n('span',undefined,'tw-online-envelope'),n('p',o.host?'Uczniowie mogą dołączyć bez konta.':o.active?'Graj we własnym tempie.':'Gra rozpocznie się automatycznie.'));invite.append(note,status);
+ if(o.host&&window.appendGameInvitation){window.appendGameInvitation(invite,o);}
+ else if(o.host){const link=n('a','Link do pokoju');link.href=o.link;invite.append(link);}
+ else{const code=n('div',undefined,'tw-online-code');code.append(n('strong','Jesteś w pokoju'));invite.append(code);}
  fillParticipants(participants,o);body.append(invite,participants);
  const footer=n('div',undefined,'tw-online-footer');footer.append(n('p',o.mode||'Tryb swobodny · Każdy gra we własnym tempie'));if(o.start){const start=btn(o.startLabel||'Rozpocznij grę →',()=>target._lobby.options.start?.());start.className='tw-online-start';start.disabled=Boolean(o.disabled);footer.append(start);}target.append(header,help,body,footer);window.TooWeeGameUI?.GameWaitingRoom(target,o);
  }};
