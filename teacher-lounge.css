@@ -731,6 +731,7 @@ body[data-shared-library=open] > main > :not(#teacherSharedLibraryScreen):not(di
 body[data-shared-library=open] > #portalHome{display:none!important}
 body[data-portal-mode=teacher][data-shared-library=open] > main{display:block!important}
 #teacherSharedLibraryScreen{
+  width:100%;max-width:1120px;margin:0 auto;
   padding:clamp(16px,3vw,34px);
   border:1px solid #e6d4e4;border-radius:22px;
   background:radial-gradient(ellipse at 98% 0%,#f0e2ef,transparent 58%),#fff9f3;
@@ -743,12 +744,20 @@ body[data-portal-mode=teacher][data-shared-library=open] > main{display:block!im
 .shared-library-details>label{display:grid;max-width:425px;gap:6px;margin:0}
 .shared-library-details>[hidden]{display:none}
 .shared-library-status{min-height:1.4em;margin:0;flex:1}
-.shared-library-picker{display:grid;gap:14px}
+#teacherSharedLibraryScreen > .shared-library-picker{
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;
+  width:100%;margin:12px 0 0;gap:14px;
+}
+#teacherSharedLibraryScreen .shared-library-picker > *{min-width:0}
+#teacherSharedLibraryScreen .shared-library-footer{flex-direction:column;align-items:stretch;gap:6px}
+#teacherSharedLibraryScreen .shared-library-footer button{background:#795477;color:#fff;min-height:44px}
+#teacherSharedLibraryScreen .shared-library-heading button{background:#eee3ef;color:#55364f}
+
 .shared-library-filters{display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px}
 .shared-library-filters label{display:grid;min-width:0;gap:5px}
 .shared-library-filters :is(input,select){min-width:0;width:100%;margin:0}
 .shared-library-results{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr));
   align-content:start;gap:10px;height:clamp(210px,42dvh,430px);overflow:auto;
   padding:6px;scrollbar-gutter:stable;
 }

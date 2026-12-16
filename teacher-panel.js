@@ -216,7 +216,7 @@
     await window.openTeacherStudentProfile(profile.id);
    }catch(error){note.textContent=error.message;}finally{savingShare=false;back.disabled=false;controls.forEach(control=>{control.disabled=false;});updateSelection();}
   };
-  area.scrollIntoView?.({block:'start'});
+  window.scrollTo(0,0);
   search.focus({preventScroll:true});
  }
  function sharedMenu(parent,kind,item,profile,folders=[]){
