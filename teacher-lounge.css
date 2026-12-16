@@ -607,9 +607,9 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] :is(.site-header,#te
 .teacher-role-switch[open] summary span {transform:rotate(180deg)}
 .teacher-role-switch summary:focus-visible {outline:2px solid #785777;outline-offset:3px}
 .teacher-role-options {
-  position:absolute;
-  z-index:12;
-  inset:100% 0 auto;
+  display:grid;
+  gap:8px;
+  margin-top:4px;
   padding:8px;
   background:#fffaf4;
   border:1px solid #e2d4e4;
@@ -628,7 +628,8 @@ body[data-portal-mode=teacher][data-teacher-layout=compact] :is(.site-header,#te
   background:#7b557b;
   color:#fff;
 }
-#teacherSidebar .teacher-role-options>button {margin-top:6px}
+.teacher-role-switch:not([open]) .teacher-role-options {display:none}
+#teacherSidebar .teacher-role-options #adminViewPanel .actions {display:grid;gap:8px}
 body[data-portal-mode=teacher][data-teacher-layout=compact] :is(#connectionsTitle,#studentProfileState,#teacherListStudentsPanel>.teacher-cozy-hero) {
   display:none !important;
 }
