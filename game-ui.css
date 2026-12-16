@@ -82,3 +82,65 @@ body[data-magic-player] main.tw-game-ui[data-game-phase=results]{overflow:auto}
 .tw-game-ui .tw-online-link-label input{width:100%;text-overflow:ellipsis}
 body[data-magic-player] main.tw-game-ui[data-game-phase=setup]{overflow:auto}
 .tw-game-ui[data-game-phase=results]>.tw-game-results{overflow:auto;min-height:0}
+
+/* Common chrome for game configuration and online rooms. */
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui){
+  --game-text:#512050;
+  --game-border:#d6adcf;
+  --game-button:#faedf5;
+  --game-card:#fffaf4;
+  --game-primary:linear-gradient(180deg,#9c538a,#65295f 88%);
+  background:radial-gradient(ellipse at 0% 100%,#e3cbeb 0,transparent 24%),radial-gradient(ellipse at 100% 100%,#e8d4ee 0,transparent 25%),radial-gradient(ellipse at 50% 8%,#f0dfed 0,transparent 37%),repeating-linear-gradient(125deg,#fdf6f0 0 2px,#fff9f3 2px 5px);
+  color:var(--game-text);
+  font-family:system-ui,sans-serif;
+}
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui)>.tw-game-header,
+body[data-portal-mode=teacher] #teacherControls .tw-game-setup.toowee-clear-setup>.tw-game-header{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(10px,1.4vw,20px);
+  min-height:0;
+  height:auto;
+}
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui)>.tw-game-header>:is(img,span,div){order:0}
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui)>.tw-game-header>:is(img,.tw-online-game-art){
+  display:block;
+  width:clamp(48px,6vw,82px);
+  height:clamp(48px,6vw,82px);
+}
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui) .tw-game-header .tw-game-title{
+  margin:0;
+  color:var(--game-text);
+  font:800 clamp(24px,3vw,40px)/1.15 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui) .tw-game-header p{
+  margin:6px 0 0;
+  color:#805477;
+  font:650 clamp(14px,1.5vw,19px)/1.35 system-ui,sans-serif;
+}
+:is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui) .tw-game-header>.tw-game-controls{
+  width:auto;
+  margin:0;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+}
+.tw-game-setup.toowee-clear-setup :is(.toowee-materials,.toowee-duration,.toowee-player-panel)>h4,
+.tw-online.tw-game-ui .tw-online-card h3{
+  color:var(--game-text);
+  font:800 clamp(20px,2vw,29px)/1.25 system-ui,sans-serif;
+}
+.tw-online.tw-game-ui .tw-online-card{background:var(--game-card);border-color:var(--game-border)}
+.tw-online.tw-game-ui .tw-online-start{background:var(--game-primary);color:white;border-color:#875081}
+:is(#collectionsDialog,#sophieDialog)[data-game-phase=setup]:has(.toowee-clear-setup) .toowee-clear-setup{max-width:none;margin:0}
+#collectionsDialog[data-game-phase=setup]:has(.toowee-clear-setup)>.collections-header,
+:is(#collectionsDialog,#sophieDialog)[data-game-phase=setup]:has(.toowee-clear-setup)>.tw-dialog-x,
+dialog.tw-online:has(>.tw-online-header)>.tw-dialog-x,
+dialog.tw-lobby-mode:has(.tw-online-header)>.tw-dialog-x,
+:is(#collectionsStatus,#sophieStatus):empty{display:none!important}
+@media(max-width:850px){
+  :is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui)>.tw-game-header,
+  body[data-portal-mode=teacher] #teacherControls .tw-game-setup.toowee-clear-setup>.tw-game-header{grid-template-columns:auto minmax(0,1fr)}
+  :is(.tw-game-setup.toowee-clear-setup,.tw-online.tw-game-ui) .tw-game-header>.tw-game-controls{grid-column:1/-1}
+}
