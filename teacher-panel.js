@@ -74,37 +74,91 @@
  }
  function shareFromLibrary(profile,folders){
   showMaterialForm('Dodaj z istniejących',(area,note)=>{
-   const form=node('form'),kind=node('select'),source=node('select'),destination=node('select'),preview=node('ul'),save=node('button','Udostępnij');
-   source.required=true;
-   kind.add(new Option('Lista słówek','set'));kind.add(new Option('Folder','folder'));
-   field(form,'Materiał',kind);field(form,'Wybierz z biblioteki',source);
-   field(form,'Folder docelowy',destination);
-   destination.add(new Option('Główny poziom profilu',''));
-   for(const folder of folders.filter(f=>!f.shared))destination.add(new Option(folder.name,folder.id));
-   function fill(){
-    source.replaceChildren(new Option('Wybierz materiał',''));
-    for(const item of (kind.value==='set'?data.sets:data.folders).filter(m=>m.lang===profile.lang&&!m.profile_id&&!m.group_id))source.add(new Option(item.name,item.id));
-    destination.parentElement.hidden=kind.value==='folder';
-    preview.replaceChildren();
+   const form=node('form'),filters=node('div'),kind=node('select'),folderFilter=node('select'),search=input();
+   const results=node('div'),preview=node('ul'),destination=node('select'),save=node('button','Udostępnij');
+   form.className='shared-library-picker';filters.className='shared-library-filters';
+   results.className='shared-library-results';results.setAttribute('role','group');results.setAttribute('aria-label','Materiały z biblioteki');
+   preview.className='shared-library-preview';
+   const libraryFolders=[...data.folders],librarySets=[...data.sets];
+   const folderById=new Map(libraryFolders.map(f=>[f.id,f]));
+   const normalize=value=>value.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l');
+   let selection=null;
+
+   function lineage(id){
+    const chain=[],seen=new Set();
+    while(folderById.has(id)&&!seen.has(id)){
+     const folder=folderById.get(id);
+     chain.unshift(folder);seen.add(id);id=folder.parent_id;
+    }
+    return chain;
    }
-   kind.onchange=fill;source.onchange=()=>{
-    preview.replaceChildren();
-    if(kind.value!=='folder'||!source.value)return;
-    const ids=new Set([source.value]);
-    for(let i=0;i<data.folders.length;i++)for(const f of data.folders)if(ids.has(f.parent_id))ids.add(f.id);
-    for(const list of data.sets.filter(s=>ids.has(s.folder_id)))preview.append(node('li',list.name));
-    if(!preview.children.length)preview.append(node('li','Ten folder jest pusty.'));
-   };
-   form.append(preview,save);area.append(form);fill();
+   function folderName(id){return lineage(id).map(f=>f.name).join(' / ');}
+   const folderPaths=new Map(libraryFolders.map(folder=>[folder.id,folderName(folder.id)]));
+   const labelFor=item=>languageNames[item.lang]||item.lang||'';
+   const byName=(a,b)=>a.localeCompare(b,'pl');
+   kind.add(new Option('Listy słówek','set'));kind.add(new Option('Foldery','folder'));
+   folderFilter.add(new Option('Wszystkie foldery',''));
+   folderFilter.add(new Option('Listy bez folderu','root'));
+   for(const folder of [...libraryFolders].sort((a,b)=>byName(folderPaths.get(a.id),folderPaths.get(b.id)))){
+    folderFilter.add(new Option([folderPaths.get(folder.id),labelFor(folder)].filter(Boolean).join(' · '),folder.id));
+   }
+   search.type='search';search.placeholder='Szukaj listy lub folderu…';
+   field(filters,'Szukaj',search);field(filters,'Filtruj po folderze',folderFilter);field(filters,'Pokaż',kind);
+   form.append(filters,results,preview);
+   field(form,'Folder docelowy u ucznia',destination);
+   form.append(save);area.append(form);
+
+   function updateSelection(){
+    destination.replaceChildren(new Option('Główny poziom profilu',''));
+    destination.parentElement.hidden=kind.value==='folder'||!selection;
+    if(kind.value==='set'&&selection){
+     for(const folder of folders.filter(f=>!f.shared&&f.lang===selection.lang))destination.add(new Option(folder.name,folder.id));
+    }
+    preview.replaceChildren();preview.hidden=kind.value!=='folder'||!selection;
+    if(!preview.hidden){
+     const lists=librarySets.filter(list=>lineage(list.folder_id).some(folder=>folder.id===selection.id));
+     for(const list of lists)preview.append(node('li',list.name));
+     if(!lists.length)preview.append(node('li','Ten folder jest pusty.'));
+    }
+    save.disabled=!selection;
+   }
+   function renderResults(){
+    const filter=folderFilter.value,query=normalize(search.value.trim());
+    const all=kind.value==='set'?librarySets:libraryFolders;
+    const matches=all.filter(item=>{
+     const folderId=kind.value==='set'?item.folder_id:item.id;
+     const inFolder=!filter||(filter==='root'?!item.folder_id&&kind.value==='set':lineage(folderId).some(folder=>folder.id===filter));
+     return inFolder&&normalize([item.name,folderPaths.get(folderId),labelFor(item)].filter(Boolean).join(' ')).includes(query);
+    }).sort((a,b)=>byName(a.name,b.name));
+    if(selection&&!matches.some(item=>item.id===selection.id))selection=null;
+    results.replaceChildren();
+    for(const item of matches){
+     const row=node('label'),choice=input(),text=node('span');
+     choice.type='radio';choice.name='shared-material';choice.value=item.id;choice.checked=selection?.id===item.id;
+     const path=folderPaths.get(kind.value==='set'?item.folder_id:item.id);
+     text.append(node('strong',item.name),node('small',[labelFor(item),path&&path!==item.name?path:''].filter(Boolean).join(' · ')));
+     choice.onchange=()=>{selection=item;updateSelection();};
+     row.append(choice,text);results.append(row);
+    }
+    if(!matches.length)results.append(node('p','Brak materiałów pasujących do wyszukiwania.'));
+    updateSelection();
+   }
+   kind.onchange=()=>{selection=null;if(kind.value==='folder'&&folderFilter.value==='root')folderFilter.value='';renderResults();};
+   folderFilter.onchange=search.oninput=renderResults;
+   renderResults();
    form.onsubmit=async e=>{
-    e.preventDefault();save.disabled=true;
+    e.preventDefault();if(!selection||save.disabled)return;
+    const params={profile_id:profile.id,kind:kind.value,id:selection.id,destination_id:kind.value==='set'?destination.value:null};
+    const controls=[...form.elements];controls.forEach(control=>{control.disabled=true;});
     try{
-     await sharedMaterials('share',{profile_id:profile.id,kind:kind.value,id:source.value,destination_id:kind.value==='set'?destination.value:null});
+     await sharedMaterials('share',params);
      closeSharedMaterialForm();
+     if(profile.lang!==selection.lang)el('profileLanguage').value=selection.lang;
      await window.openTeacherStudentProfile(profile.id);
-    }catch(error){note.textContent=error.message;}finally{save.disabled=false;}
+    }catch(error){note.textContent=error.message;}finally{controls.forEach(control=>{control.disabled=false;});updateSelection();}
    };
   });
+  materialDialog.querySelector('input[type=search]')?.focus();
  }
  function sharedMenu(parent,kind,item,profile,folders=[]){
   if(kind==='set'&&item.direct)parent.append(button('Zmień folder u ucznia',()=>showMaterialForm('Przenieś listę u ucznia',(area,note)=>{
@@ -348,7 +402,7 @@
  function filterStudents(){renderSidebarStudents();renderSidebarSections();renderGlobalSidebar();const ids=new Set(profiles().map(p=>p.id));const query=(el('teacherPupilSearch')?.value||'').trim().toLocaleLowerCase('pl');for(const row of el('teacherStudentList').children){const name=row.querySelector('strong')?.textContent||row.textContent;row.hidden=Boolean(scope)&&!ids.has(row.dataset.profileId)||Boolean(query)&&!name.toLocaleLowerCase('pl').includes(query);}el('teacherStudentCount').textContent=(scope?languageNames[scope]:'Wszystkie języki')+' · '+(scope?ids.size:allProfiles().length)+' uczniów';const empty=el('teacherPupilSearchEmpty');if(empty)empty.hidden=!query||[...el('teacherStudentList').children].some(row=>!row.hidden);}
  async function enter(value){if(languageNames[value])setLanguagesOpen(true);if(value==='all-vocabulary')catalogLanguage=null;for(const l of Object.keys(languageNames))el('teacherEntry-'+l).setAttribute('aria-expanded',String(l===value));if(languageNames[value])el('teacherEntry-'+value).after(nav);el('gameStatisticsPanel').hidden=true;el('gameStatisticsHistory').replaceChildren();el('gameStatisticsDetail').replaceChildren();for(const b of [...Object.keys(languageNames),'all-students','all-groups','all-games','all-homework','all-vocabulary','all-resources'].map(value=>el('teacherEntry-'+value))){b.classList.toggle('active',b.id==='teacherEntry-'+value);b.setAttribute('aria-pressed',String(b.id==='teacherEntry-'+value));}scope=languageNames[value]?value:null;window.tooweeTeacherLanguage=scope;el('profileLanguage').value=scope||'English';el('profileLanguage').disabled=Boolean(scope);if(scope&&typeof chooseLanguage==='function')chooseLanguage(scope);el('teacherListStudents').click();show(scope?'students':value==='all-groups'?'groups':value==='all-vocabulary'?'vocabulary':value==='all-homework'?'homework':value==='all-games'?'games':value==='all-resources'?'resources':'students');highlightNavigation('teacherEntry-'+value);await refresh();}
  async function renderAllWords(glossary=false){vocabCreationBar.replaceChildren();catalogGlossary=glossary;openedSet=null;vocab.dataset.materialLanguage=catalogLanguage||'all';document.body.dataset.teacherLibrary='closed';lang.hidden=true;vocabActions.hidden=true;vocab.style.minHeight='';vocab.replaceChildren();const languages=window.tooweeTeacherPreferences?.languages||Object.keys(languageNames);if(!catalogLanguage){vocab.append(node('h4','Wszystkie słówka — wybierz język'));const choices=node('div');choices.className='teacher-language-cards';for(const l of languages){const b=button(languageNames[l],async()=>{catalogLanguage=l;await renderAllWords();});b.dataset.catalogLanguage=l;decorateLanguageCard(b,l);choices.append(b);}vocab.append(choices);return;}const selectedLanguage=catalogLanguage;vocab.append(button('← Wybierz język',async()=>{catalogLanguage=null;await renderAllWords();}),node('h4','Wszystkie słówka · '+languageNames[catalogLanguage]));if(!glossary){vocab.append(button('Cały glosariusz',async()=>{await renderAllWords(true);}));const folders=data.folders.filter(f=>f.lang===catalogLanguage),sets=data.sets.filter(s=>s.lang===catalogLanguage);const actions=node('div');actions.append(button('Dodaj folder',async()=>{createFolderForm(null,catalogLanguage);}),button('Dodaj listę słówek',async()=>{createSetForm(null,folders,null);}));actions.classList.add('vocabulary-create-actions');window.decorateMaterialCreationActions?.(actions);vocabCreationBar.replaceChildren(actions);vocab.append(node('h4','Foldery'));for(const f of folders){const box=node('details');box.dataset.navigationFolder=f.id;box.append(node('summary',f.name+(f.profile_id?' · '+(allProfiles().find(p=>p.id===f.profile_id)?.first_name||'Uczeń'):'')));materialMenu(box.querySelector('summary'),'folder',f);for(const s of sets.filter(s=>s.folder_id===f.id))box.append(setCard(s));if(!sets.some(s=>s.folder_id===f.id))box.append(node('p','Brak list słówek.'));vocab.append(box);}if(!folders.length)vocab.append(node('p','Brak folderów w tym języku.'));vocab.append(node('h4','Listy słówek'));for(const s of sets)vocab.append(setCard(s));if(!sets.length)vocab.append(node('p','Brak list słówek w tym języku.'));return;}vocab.append(node('p','Wczytywanie glosariusza…'));const a=account,v=revision;let words=[];for(let offset=0;;offset+=500){const r=await a.client.from('vocabulary_words').select('id,lang,word,reading,translation,folder_id').eq('owner_id',a.userId).order('id').range(offset,offset+499);if(v!==revision||scope||current!=='vocabulary'||catalogLanguage!==selectedLanguage)return;if(r.error)throw r.error;words.push(...r.data);if(r.data.length<500)break;}words=words.filter(w=>w.lang===selectedLanguage);vocab.replaceChildren(button('← Foldery i listy słówek',async()=>{await renderAllWords();}),node('h4','Cały glosariusz · '+languageNames[selectedLanguage]+' · '+words.length+' słówek'));const search=input();search.placeholder='Szukaj słówka lub tłumaczenia';search.setAttribute('aria-label','Szukaj w całym słownictwie');const list=node('div');list.className='material-word-items';function draw(){list.replaceChildren();for(const w of words.filter(w=>(w.word+' '+w.reading+' '+w.translation).toLowerCase().includes(search.value.toLowerCase()))){const row=node('p',w.word+(w.reading?' ('+w.reading+')':'')+' — '+w.translation+' · '+(languageNames[w.lang]||w.lang));row.className='material-word-card';list.append(row);}}search.oninput=draw;vocab.append(search,list);draw();}
- async function renderStudentFolders(scope){if(!scope)return;profileScope=scope;const v=++profileRevision;const r=await rpc('profile',{profile_id:scope.id});filterStudents();if(v!==profileRevision||profileScope!==scope)return;const area=el('studentMaterialFolders');area.style.minHeight='';area.replaceChildren();const allButton=button('Wszystkie słówka · '+(scope.total??0)+' słówek',async()=>{await window.selectTeacherStudentSet('all');});allButton.classList.add('material-all-words');allButton.setAttribute('aria-pressed',String(scope.set_id==='all'));area.append(allButton);const ownFolders=r.folders.filter(f=>f.profile_id===scope.id&&f.lang===scope.lang);const folders=[...ownFolders,...(scope.shared?.folders||[]).filter(f=>!ownFolders.some(own=>own.id===f.id))];const actions=node('div');actions.className='actions vocabulary-create-actions';actions.append(button('Dodaj folder',async()=>{createFolderForm(scope.id,scope.lang);}),button('Dodaj listę słówek',async()=>{createSetForm(null,folders,scope.id);}));window.decorateMaterialCreationActions?.(actions);actions.append(button('Dodaj z istniejących',()=>shareFromLibrary(scope,folders)));area.append(actions,node('h4','Foldery'));const ownSets=r.sets.filter(s=>s.profile_id===scope.id&&s.lang===scope.lang);const displaySets=[...ownSets,...(scope.shared?.sets||[]).filter(s=>!ownSets.some(own=>own.id===s.id))];const visibleFolders=folders.filter(f=>!(['Ogólne','Słówka bez zestawu','Słówka luzem'].includes(f.name)&&!displaySets.some(s=>s.folder_id===f.id&&s.id!==scope.default_set_id)));if(!visibleFolders.length)area.append(node('p','Nie masz jeszcze folderów. Dodaj folder, aby uporządkować listy słówek.'));for(const f of visibleFolders){const box=node('details');box.open=false;box.dataset.navigationFolder=f.id;box.append(node('summary',f.name==='Ogólne'?'Słówka luzem':f.name));if(f.shared)sharedMenu(box.querySelector('summary'),'folder',f,scope);else materialMenu(box.querySelector('summary'),'folder',f);for(const set of displaySets.filter(s=>s.folder_id===f.id)){const b=setCard(set,async()=>{await window.selectTeacherStudentSet(set.id);},undefined,scope,folders);b.querySelector('.material-set-open').setAttribute('aria-pressed',String(scope.set_id===set.id));box.append(b);}area.append(box);}area.append(node('h4','Listy słówek'));for(const set of displaySets.filter(s=>!s.shared||!s.folder_id))area.append(setCard(set,async()=>{await window.selectTeacherStudentSet(set.id);},undefined,scope,folders));const selected=displaySets.find(s=>s.id===scope.set_id);el('profileListGames')?.remove();if(selected&&scope.set_id!=='all'){const play=button('Wygeneruj grę',async()=>{if(!window.openTeacherListGameCatalog)throw Error('Nie wczytano katalogu gier. Odśwież stronę.');await window.openTeacherListGameCatalog(scope.id,selected.id,scope.lang);});play.id='profileListGames';play.classList.add('alt');play.setAttribute('aria-label','Graj z listy: '+selected.name);el('profileWordEditor').prepend(play);}const editorTitle=el('profileWordEditor').querySelector('h4');if(editorTitle)editorTitle.textContent=scope.set_id==='all'?'Wszystkie słówka':'Lista słówek: '+(selected?.name||'Wybierz listę');if(editorTitle&&selected&&scope.set_id!=='all'){editorTitle.classList.add('tw-material-heading');if(!selected.shared)materialMenu(editorTitle,'set',selected);}const hint=node('p',scope.set_id==='all'?'Wszystkie słówka — słówka ze wszystkich folderów i zestawów ucznia w wybranym języku. Nowe słówka i import zapisują się w „Słówka luzem” i są od razu widoczne tutaj.':'Otwarta lista słówek: '+(selected?.name||'Materiały ucznia')+'. Słówka i import poniżej zapisują się do tego zestawu.');hint.hidden=true;area.append(hint);}
+ async function renderStudentFolders(scope){if(!scope)return;profileScope=scope;const v=++profileRevision;const r=await rpc('profile',{profile_id:scope.id});filterStudents();if(v!==profileRevision||profileScope!==scope)return;const area=el('studentMaterialFolders');area.style.minHeight='';area.replaceChildren();const allButton=button('Wszystkie słówka · '+(scope.total??0)+' słówek',async()=>{await window.selectTeacherStudentSet('all');});allButton.classList.add('material-all-words');allButton.setAttribute('aria-pressed',String(scope.set_id==='all'));area.append(allButton);const ownFolders=r.folders.filter(f=>f.profile_id===scope.id&&f.lang===scope.lang);const folders=[...ownFolders,...(scope.shared?.folders||[]).filter(f=>!ownFolders.some(own=>own.id===f.id))];const actions=node('div');actions.className='actions vocabulary-create-actions';actions.append(button('Dodaj folder',async()=>{createFolderForm(scope.id,scope.lang);}),button('Dodaj listę słówek',async()=>{createSetForm(null,folders,scope.id);}));window.decorateMaterialCreationActions?.(actions);const addExisting=button('Dodaj z istniejących',()=>shareFromLibrary(scope,folders));addExisting.classList.add('shared-library-entry');const libraryIcon=node('img');libraryIcon.src='assets/create-list-pastel.svg';libraryIcon.alt='';addExisting.prepend(libraryIcon);actions.append(addExisting);area.append(actions,node('h4','Foldery'));const ownSets=r.sets.filter(s=>s.profile_id===scope.id&&s.lang===scope.lang);const displaySets=[...ownSets,...(scope.shared?.sets||[]).filter(s=>!ownSets.some(own=>own.id===s.id))];const visibleFolders=folders.filter(f=>!(['Ogólne','Słówka bez zestawu','Słówka luzem'].includes(f.name)&&!displaySets.some(s=>s.folder_id===f.id&&s.id!==scope.default_set_id)));if(!visibleFolders.length)area.append(node('p','Nie masz jeszcze folderów. Dodaj folder, aby uporządkować listy słówek.'));for(const f of visibleFolders){const box=node('details');box.open=false;box.dataset.navigationFolder=f.id;box.append(node('summary',f.name==='Ogólne'?'Słówka luzem':f.name));if(f.shared)sharedMenu(box.querySelector('summary'),'folder',f,scope);else materialMenu(box.querySelector('summary'),'folder',f);for(const set of displaySets.filter(s=>s.folder_id===f.id)){const b=setCard(set,async()=>{await window.selectTeacherStudentSet(set.id);},undefined,scope,folders);b.querySelector('.material-set-open').setAttribute('aria-pressed',String(scope.set_id===set.id));box.append(b);}area.append(box);}area.append(node('h4','Listy słówek'));for(const set of displaySets.filter(s=>!s.shared||!s.folder_id))area.append(setCard(set,async()=>{await window.selectTeacherStudentSet(set.id);},undefined,scope,folders));const selected=displaySets.find(s=>s.id===scope.set_id);el('profileListGames')?.remove();if(selected&&scope.set_id!=='all'){const play=button('Wygeneruj grę',async()=>{if(!window.openTeacherListGameCatalog)throw Error('Nie wczytano katalogu gier. Odśwież stronę.');await window.openTeacherListGameCatalog(scope.id,selected.id,scope.lang);});play.id='profileListGames';play.classList.add('alt');play.setAttribute('aria-label','Graj z listy: '+selected.name);el('profileWordEditor').prepend(play);}const editorTitle=el('profileWordEditor').querySelector('h4');if(editorTitle)editorTitle.textContent=scope.set_id==='all'?'Wszystkie słówka':'Lista słówek: '+(selected?.name||'Wybierz listę');if(editorTitle&&selected&&scope.set_id!=='all'){editorTitle.classList.add('tw-material-heading');if(!selected.shared)materialMenu(editorTitle,'set',selected);}const hint=node('p',scope.set_id==='all'?'Wszystkie słówka — słówka ze wszystkich folderów i zestawów ucznia w wybranym języku. Nowe słówka i import zapisują się w „Słówka luzem” i są od razu widoczne tutaj.':'Otwarta lista słówek: '+(selected?.name||'Materiały ucznia')+'. Słówka i import poniżej zapisują się do tego zestawu.');hint.hidden=true;area.append(hint);}
  window.getStudentGameMaterials=async(profileId,language)=>{const currentAccount=account,v=revision;if(!currentAccount?.userId||!teacher())throw Error('Wybierz widok nauczyciela.');const r=await rpc('profile',{profile_id:profileId});const folders=r.folders.filter(f=>f.profile_id===profileId),folderIds=new Set(folders.map(f=>f.id));const sets=r.sets.filter(s=>s.profile_id===profileId&&folderIds.has(s.folder_id));const words=[];for(let i=0;i<sets.length;i+=80){const ids=sets.slice(i,i+80).map(s=>s.id);for(let offset=0;;offset+=500){const result=await currentAccount.client.from('vocabulary_words').select('id,owner_id,lang,word,reading,translation,example,folder_id,created_at').eq('owner_id',currentAccount.userId).in('folder_id',ids).order('id').range(offset,offset+499);if(v!==revision||account!==currentAccount)throw Error('Konto zostało zmienione.');if(result.error)throw Error('Nie udało się wczytać słownictwa ucznia: '+result.error.message);words.push(...(result.data||[]));if((result.data||[]).length<500)break;}}return{profile_id:profileId,lang:language,folders,sets,words};};
  window.getMaterialStudyContext=async(kind,id)=>{if(!['folder','set'].includes(kind))throw Error('Nieznany rodzaj materiału.');await rpc('load');const item=(kind==='folder'?data.folders:data.sets).find(x=>x.id===id);if(!item)throw Error('Materiał nie jest już dostępny.');const context=await window.getTeacherGameMaterials(item.lang);const ids=new Set(kind==='folder'?context.sets.filter(s=>s.folder_id===id).map(s=>s.id):[id]);return{name:item.name,lang:item.lang,words:context.words.filter(w=>ids.has(w.folder_id))};};
  window.getTeacherGameMaterials=async language=>{const a=account,v=revision;if(!a?.userId||!teacher())throw Error('Wybierz widok nauczyciela.');await rpc('load');const folders=data.folders.filter(f=>f.lang===language),sets=data.sets.filter(s=>s.lang===language),words=[];for(let offset=0;;offset+=500){const r=await a.client.from('vocabulary_folders').select('id,created_at').eq('owner_id',a.userId).eq('lang',language).order('id').range(offset,offset+499);if(a!==account||v!==revision)throw Error('Konto zostało zmienione.');if(r.error)throw r.error;for(const meta of r.data||[]){const set=sets.find(s=>s.id===meta.id);if(set)set.created_at=meta.created_at;}if((r.data||[]).length<500)break;}for(let offset=0;;offset+=500){const r=await a.client.from('vocabulary_words').select('id,owner_id,lang,word,reading,translation,example,folder_id,created_at').eq('owner_id',a.userId).eq('lang',language).order('id').range(offset,offset+499);if(a!==account||v!==revision)throw Error('Konto zostało zmienione.');if(r.error)throw r.error;words.push(...(r.data||[]));if((r.data||[]).length<500)break;}return{lang:language,name:languageNames[language],folders,sets,words};};
