@@ -53,3 +53,22 @@
 .tw-online.tw-game-ui .tw-online-card{border-color:#d6adcf;background:#fffaf4;border-radius:22px;box-shadow:0 3px 0 #d7b3cd44}
 .tw-online.tw-game-ui .tw-online-header h2,.tw-online.tw-game-ui .tw-online-card h3{font-family:system-ui,sans-serif;font-weight:800;color:#512050}
 .tw-online.tw-game-ui .tw-online-start{background:linear-gradient(180deg,#9c538a,#65295f);border-color:#b67ead;color:#fff;border-radius:18px;box-shadow:0 3px 0 #541b50}
+
+.game-invite-qr{
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  width:fit-content;
+  max-width:100%;
+  margin:16px 0 0;
+  text-align:center;
+}
+.game-invite-qr img{
+  display:block;
+  width:192px;
+  max-width:100%;
+  height:auto;
+  border-radius:8px;
+  image-rendering:pixelated;
+}
+.game-invite-qr figcaption{font-size:.875rem}
