@@ -78,8 +78,9 @@
 
   function syncBanner() {
     const joining = document.body.dataset.gameJoin === 'open';
+    const browsingLibrary = document.body.dataset.sharedLibrary === 'open';
     const home = document.body.dataset.portalHome === 'open';
-    const profileOpen = !joining && !home && !workspace.hidden;
+    const profileOpen = !joining && !browsingLibrary && !home && !workspace.hidden;
     language.hidden = !profileOpen;
     const section = sectionTitle.textContent.trim().replace(/^Panel nauczyciela · /, '');
     const name = profileOpen ? (profileTitle?.textContent || '').replace(/^Profil ucznia\s*·\s*/, '').trim() : '';
@@ -88,14 +89,14 @@
       if (heading.firstChild !== pupils) heading.replaceChildren(pupils, separator, pupilName);
       return;
     }
-    const title = joining ? 'Graj' : home ? 'Strona główna' : profileOpen ? 'Moi uczniowie' : section || 'Panel nauczyciela';
+    const title = browsingLibrary ? 'Biblioteka słówek' : joining ? 'Graj' : home ? 'Strona główna' : profileOpen ? 'Moi uczniowie' : section || 'Panel nauczyciela';
     if (heading.textContent !== title) heading.textContent = title;
   }
   const bannerObserver = new MutationObserver(syncBanner);
   bannerObserver.observe(workspace, {attributes:true, attributeFilter:['hidden']});
   bannerObserver.observe(sectionTitle, {childList:true, characterData:true, subtree:true});
   if (profileTitle) bannerObserver.observe(profileTitle, {childList:true, characterData:true, subtree:true});
-  bannerObserver.observe(document.body, {attributes:true, attributeFilter:['data-portal-home','data-game-join']});
+  bannerObserver.observe(document.body, {attributes:true, attributeFilter:['data-portal-home','data-game-join','data-shared-library']});
   syncBanner();
   document.body.dataset.teacherLayout = 'compact';
 })();

@@ -727,17 +727,29 @@ body[data-portal-mode=teacher] #teacherSidebar>.tw-global-tools::after{
   width:16px;height:16px;border:1px solid #aa80a4;border-radius:50%;
   background:#fbebdc;color:#64375f;font:bold 13px/1 system-ui;
 }
-#teacherMaterialDialog:has(.shared-library-picker){
-  width:min(940px,94vw);max-width:94vw;
+body[data-shared-library=open] > main > :not(#teacherSharedLibraryScreen):not(dialog),
+body[data-shared-library=open] > #portalHome{display:none!important}
+body[data-portal-mode=teacher][data-shared-library=open] > main{display:block!important}
+#teacherSharedLibraryScreen{
+  padding:clamp(16px,3vw,34px);
+  border:1px solid #e6d4e4;border-radius:22px;
   background:radial-gradient(ellipse at 98% 0%,#f0e2ef,transparent 58%),#fff9f3;
 }
+.shared-library-heading,.shared-library-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.shared-library-heading h2{margin:0 0 12px}
+.shared-library-details{height:100px;overflow:auto}
+.shared-library-details>label{display:grid;max-width:425px;gap:6px;margin:0}
+.shared-library-details>[hidden]{display:none}
+.shared-library-status{min-height:1.4em;margin:0;flex:1}
 .shared-library-picker{display:grid;gap:14px}
 .shared-library-filters{display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px}
 .shared-library-filters label{display:grid;min-width:0;gap:5px}
 .shared-library-filters :is(input,select){min-width:0;width:100%;margin:0}
 .shared-library-results{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));
-  align-content:start;gap:10px;min-height:110px;max-height:min(39dvh,370px);overflow:auto;
+  align-content:start;gap:10px;height:clamp(210px,42dvh,430px);overflow:auto;
   padding:6px;scrollbar-gutter:stable;
 }
 .shared-library-results .shared-library-tile{
@@ -759,3 +771,5 @@ body[data-portal-mode=teacher] #teacherSidebar>.tw-global-tools::after{
 .shared-library-results p{grid-column:1/-1;margin:10px}
 .shared-library-preview{max-height:110px;overflow:auto;margin:0;padding-left:28px}
 @media(max-width:640px){.shared-library-filters{grid-template-columns:minmax(0,1fr)}}
+body[data-teacher-layout=compact] .shared-library-heading h2{display:none}
+body[data-teacher-layout=compact] .shared-library-heading{justify-content:flex-end}
