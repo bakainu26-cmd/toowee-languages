@@ -48,24 +48,37 @@ w.history.back();await tick();assert.equal(w.tooweeView,'student');assert.equal(
  w.restoreTeacherPanelNavigation=async(_,options)=>assert.equal(options.openResources,false);
  w.restoreTeacherFolderNavigation=()=>{};
  for(const file of ['exercise-sets-core.js','exercise-sets.js','teacher-history.js'])w.eval(fs.readFileSync(__dirname+'/../'+file,'utf8'));
+ w.history.replaceState({tooweeNavigation:{owner:'teacher',role:'teacher'},tooweeTeacher:{owner:'teacher',panel:{current:'resources'}}},'');
  const calls=[];
+ let completeGet;
+ const getResult=new Promise(resolve=>{completeGet=resolve;});
  const client={rpc:async(_,args)=>{
   calls.push(args.p_action);
   if(args.p_action==='get'){
    assert.equal(args.p_data.id,'private-set');
+   await getResult;
    return {data:{id:'private-set',title:'Mój zestaw na zajęcia',description:'',lang:'English',mine:true,cards:[]}};
   }
-  throw Error('The saved link should open details directly.');
+  if(args.p_action==='folders')return {data:{library:'exercise',folders:[]}};
+  throw Error('Unexpected request: '+args.p_action);
  }};
  w.dispatchEvent(new w.CustomEvent('toowee-account',{detail:{userId:'teacher',client}}));
  w.dispatchEvent(new w.Event('toowee-profile'));
+ await tick();
+ await w.openExerciseSets();
+ completeGet();
  await w.tooweeInitialNavigation;
+ await w.openExerciseSets();
  assert.deepEqual(calls,['get']);
+ assert.equal(w.location.hash,'#/nauczyciel/wszystkie/resources/zestaw/private-set');
  assert.match(d.getElementById('teacherPanel-resources').textContent,/Mój zestaw na zajęcia/);
  let copied;
  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async url=>{copied=url;}}});
  await [...d.querySelectorAll('button')].find(b=>b.textContent==='Kopiuj link').onclick();
  assert.equal(copied,'https://test.local/#/nauczyciel/wszystkie/resources/zestaw/private-set');
+ await [...d.querySelectorAll('button')].find(b=>b.textContent==='← Biblioteka').onclick();
+ assert.equal(d.getElementById('teacherPanel-resources').dataset.exerciseView,'list');
+ assert.deepEqual(calls,['get','folders']);
  dom.window.close();
  console.log('PASS actual exercise detail rendering and copy-link action');
 })().catch(error=>{console.error(error);process.exit(1);});

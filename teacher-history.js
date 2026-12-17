@@ -43,9 +43,10 @@
  window.recordPlatformNavigation=()=>{if(window.tooweeView==='teacher')record();else recordStudent();};
  window.addEventListener('toowee-tab',()=>recordStudent());
  window.addEventListener('toowee-role',()=>window.recordPlatformNavigation());
- window.addEventListener('popstate',e=>{if(owner)void restoreEntry(e.state||teacherAddressEntry());});
+ window.addEventListener('popstate',e=>{if(owner)void restoreEntry(entryForAddress(e.state));});
  window.addEventListener('toowee-account',e=>{clearTimeout(timer);owner=e.detail?.userId||null;initialized=false;pending=null;});
  function scheduleInitialRestore(entry){
+ clearTimeout(timer);clearTimeout(studentTimer);
  window.tooweeInitialNavigation=new Promise((resolve,reject)=>{
   setTimeout(()=>{restoreEntry(entry).then(resolve,reject);},0);
  });
@@ -67,9 +68,14 @@
   };
  return {tooweeTeacher:state,tooweeNavigation:{owner,role:'teacher'}};
  }
+ function entryForAddress(entry){
+  const linked=teacherAddressEntry(), saved=entry?.tooweeTeacher;
+  if(linked?.tooweeTeacher.resources?.id&&(saved?.owner!==owner||address(saved)!==location.hash))return linked;
+  return entry||linked;
+ }
  window.addEventListener('toowee-profile',()=>{
  if(roleRestoring)return;
- if(!initialized){const entry=history.state,route=entry?.tooweeNavigation;
+ if(!initialized){const entry=entryForAddress(history.state),route=entry?.tooweeNavigation;
  if((route?.owner||entry?.tooweeTeacher?.owner)===owner){initialized=true;scheduleInitialRestore(entry);return;}
  const teacherEntry=teacherAddressEntry();
  if(teacherEntry){initialized=true;scheduleInitialRestore(teacherEntry);return;}
