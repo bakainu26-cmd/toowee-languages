@@ -29,7 +29,9 @@ function answerAndAdvance(page){
  await w.openMaterialStudy('set','words',async()=>({name:'Words',lang:'English',words}));
  const material=d.querySelector('#materialStudyDialog[data-game-page][open]');
  assert(material);
+ assert.equal(material.querySelector('.tw-study-stack'),null);
  button(material,'Wpisz słowo').click();
+ assert(material.querySelector('.tw-study-stack'));
  answerAndAdvance(material);
  material.querySelector('.tw-study-star').click();
  assert.equal(material.querySelector('.tw-study-star').getAttribute('aria-pressed'),'true');
@@ -39,11 +41,16 @@ function answerAndAdvance(page){
  material.querySelector('[role=switch]').click();
  assert.equal(material.dataset.studyImages,'true');
  await w.openMaterialStudy('set','words',async()=>({name:'Words',lang:'English',words}));
+ assert.equal(material.querySelector('.tw-study-stack'),null);
+ button(material,'Wpisz słowo').click();
  assert.equal(material.dataset.studyImages,'true');
  button(material,'Tylko trudne (1)').click();
  assert.match(material.textContent,/dog/);
  material.querySelector('.tw-study-star').click();
  assert.match(material.textContent,/Nie masz tu jeszcze/);
+ button(material,'Quiz').click();
+ assert.equal(material.querySelector('.tw-study-stack'),null);
+ assert(material.querySelector('.material-study-answers button'));
  material.dispatchEvent(new w.Event('cancel',{cancelable:true}));
  assert(!material.open);
 
