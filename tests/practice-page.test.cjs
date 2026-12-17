@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {JSDOM}=require(process.env.TOOWEE_JSDOM_MODULE||'jsdom');
+const dom=new JSDOM('<main><div id="teacherPanel-resources"></div></main>',{url:'https://test.local',runScripts:'outside-only'});
+const w=dom.window,d=w.document;
+w.HTMLDialogElement.prototype.show=function(){this.setAttribute('open','');};
+w.HTMLDialogElement.prototype.showModal=function(){assert.fail('practice must open as a page');};
+w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
+for(const file of ['game-ui.js','material-study.js','exercise-sets-core.js','exercise-sets.js']){
+ w.eval(fs.readFileSync(__dirname+'/../'+file,'utf8'));
+}
+const button=(root,label)=>[...root.querySelectorAll('button')].find(b=>b.textContent===label);
+function answerAndAdvance(page){
+ const field=page.querySelector('form input');
+ assert.equal(d.activeElement,field);
+ field.value='kot';
+ // requestSubmit performs the form action used for implicit Enter submission.
+ field.form.requestSubmit();
+ assert.match(page.textContent,/Dobrze/);
+ assert.equal(d.activeElement,field);
+ assert(field.readOnly);
+ field.form.requestSubmit();
+ assert.match(page.textContent,/dog/);
+ assert.equal(d.activeElement,page.querySelector('form input'));
+ assert.equal(page.querySelector('form input').value,'');
+}
+(async()=>{
+ const words=[{word:'cat',translation:'kot'},{word:'dog',translation:'pies'}];
+ await w.openMaterialStudy('set','words',async()=>({name:'Words',lang:'English',words}));
+ const material=d.querySelector('#materialStudyDialog[data-game-page][open]');
+ assert(material);
+ button(material,'Wpisz słowo').click();
+ answerAndAdvance(material);
+ material.dispatchEvent(new w.Event('cancel',{cancelable:true}));
+ assert(!material.open);
+
+ w.tooweeView='teacher';
+ w.TooweeGameCards={config:{},decorate:(item,kind)=>{item.dataset.kind=kind;}};
+ w.TooweeQuestions={check:(card,value)=>card.answer===value};
+ const set={id:'animals',title:'Animals',lang:'English',mine:true,format:'write',cards:words.map((word,index)=>({id:String(index),type:'question',prompt:word.word,answer:word.translation,wrong:[]}))};
+ w.dispatchEvent(new w.CustomEvent('toowee-account',{detail:{userId:'teacher',client:{rpc:async()=>({data:set})}}}));
+ await w.restoreExerciseSetsNavigation({view:'detail',id:set.id});
+ await button(d,'Zagraj').onclick();
+ const picker=d.querySelector('[data-game-page][open]');
+ assert(picker);
+ const write=picker.querySelector('[data-kind="write"] button');
+ assert(write,picker.textContent);
+ await write.onclick();
+ const practice=d.querySelector('#exercisePracticeDialog[data-game-page][open]');
+ assert(practice);
+ await button(practice,'Rozpocznij grę →').onclick();
+ answerAndAdvance(practice);
+ const lastAnswer=practice.querySelector('form input');
+ lastAnswer.value='wrong';
+ lastAnswer.form.requestSubmit();
+ assert.match(practice.textContent,/Poprawna odpowiedź: pies/);
+ lastAnswer.form.requestSubmit();
+ assert.match(practice.textContent,/Koniec ćwiczenia/);
+ console.log('PASS full-page material and exercise practice, with two-stage submission and focus');
+})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>w.close());

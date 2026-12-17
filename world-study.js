@@ -71,9 +71,9 @@
   async function records(){const result={};for(let start=0;;start+=500){const {data,error}=await client.from('vocabulary_progress').select('*').eq('owner_id',owner).order('word_id').range(start,start+499);if(error)throw error;for(const row of data)result[row.word_id]=row;if(data.length<500)return result;}}
   async function open(kind){
     if(!ready||!account?.userId||!activeLanguage)return;
-    if(busy){if(!el('worldStudyDialog').open)el('worldStudyDialog').showModal();return;}
+    if(busy){window.TooWeeGameUI.openPage(el('worldStudyDialog'));return;}
     const token=++epoch;mode=kind==='review'?'review':'learn';owner=account.userId;language=activeLanguage;client=account.client;state=null;revision=0;dirty=false;revealed=false;saveError='';stamp=null;
-    el('worldStudySetup').hidden=true;el('worldStudyRetry').textContent='Ponów zapis';if(!el('worldStudyDialog').open)el('worldStudyDialog').showModal();busy=true;draw();status('Wczytuję zapisaną misję…');
+    el('worldStudySetup').hidden=true;el('worldStudyRetry').textContent='Ponów zapis';window.TooWeeGameUI.openPage(el('worldStudyDialog'));busy=true;draw();status('Wczytuję zapisaną misję…');
     try{
       const {data,error}=await client.rpc('toowee_world_study',{p_lang:language,p_mode:mode});if(!alive(token))return;if(error)throw error;
       revision=data.revision;const local=localRead();state=data.state;
