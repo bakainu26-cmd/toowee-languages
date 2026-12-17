@@ -56,6 +56,19 @@
   };
  }
  window.TooWeeStudyOptions=studyOptions;
+ window.showTooWeeWriteResult=(form,input,feedback,correct,solution,advance)=>{
+  const result=correct?'correct':'incorrect';
+  form.dataset.writeResult=result;
+  feedback.classList.add('tw-write-feedback');
+  feedback.dataset.writeResult=result;
+  feedback.id='twWriteFeedback';
+  feedback.textContent=correct?'✓ Dobrze!':'✕ Poprawna odpowiedź: '+solution;
+  input.setAttribute('aria-describedby',feedback.id);
+  if(!correct)input.setAttribute('aria-invalid','true');
+  window.setTimeout(()=>{
+   if(form.isConnected&&form.closest('dialog')?.open)advance();
+  },correct?1000:3000);
+ };
  const close=()=>{session++;keyHandler=null;expanded=false;dialog.classList.remove('is-fullscreen');if(document.fullscreenElement===dialog)document.exitFullscreen?.().catch(()=>{});dialog.close?.();dialog.removeAttribute('open');dialog.replaceChildren();};
  const normalize=s=>String(s||'').normalize('NFKC').trim().toLocaleLowerCase().replace(/\s+/g,' ');
  const shuffle=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -87,7 +100,7 @@
     else{area.append(count,card);window.TooWeeTools?.renderForSide?.(card,word,reverse?'translation':'target','material');}const response=node('div',undefined,'material-study-response');let flipped=false,checked=false,input,choices;
     function flip(){flipped=!flipped;card.textContent=flipped?answer(word):prompt(word);window.TooWeeTools?.renderForSide?.(card,word,(flipped!==reverse)?'translation':'target','material');card.setAttribute('aria-label',(flipped?'Odpowiedź: ':'Słowo: ')+card.textContent);}
     if(mode==='Fiszki')response.append(node('p','Spacja / Enter / ↑ / ↓ — odwróć fiszkę','material-study-hint'));
-    if(mode==='Wpisz słowo'){const form=node('form',undefined,'material-study-write'),label=node('label','Wpisz słowo');input=node('input');input.autocomplete='off';input.required=true;input.setAttribute('aria-label','Wpisz słowo');input.placeholder='Twoja odpowiedź…';label.append(input);const submit=node('button','Sprawdź');submit.type='submit';form.append(label,submit);form.onsubmit=e=>{e.preventDefault();if(checked){move(1);return;}const accepted=reverse?[word.word,word.reading]:[word.translation];const correct=accepted.filter(Boolean).map(normalize).includes(normalize(input.value));feedback.textContent=correct?'Dobrze!':'Poprawna odpowiedź: '+answer(word);feedback.dataset.result=correct?'correct':'incorrect';checked=true;input.readOnly=true;submit.textContent='Następne →';input.focus();};response.append(form);}
+    if(mode==='Wpisz słowo'){const form=node('form',undefined,'material-study-write'),label=node('label','Wpisz słowo');input=node('input');input.autocomplete='off';input.required=true;input.setAttribute('aria-label','Wpisz słowo');input.placeholder='Twoja odpowiedź…';label.append(input);const submit=node('button','Sprawdź');submit.type='submit';form.append(label,submit);form.onsubmit=e=>{e.preventDefault();if(checked){move(1);return;}const accepted=reverse?[word.word,word.reading]:[word.translation];const correct=accepted.filter(Boolean).map(normalize).includes(normalize(input.value));checked=true;window.showTooWeeWriteResult(form,input,feedback,correct,answer(word),()=>move(1));input.readOnly=true;submit.textContent='Następne →';input.focus();};response.append(form);}
     if(mode==='Quiz'){const unique=[...new Map(allWords.map(w=>[normalize(reverse?w.word:w.translation),w])).values()];choices=node('div',undefined,'material-study-answers');if(unique.length<2){response.append(node('p','Quiz wymaga co najmniej dwóch różnych tłumaczeń. Wybierz fiszki lub wpisywanie słowa.'));}else{const options=shuffle([word,...shuffle(unique.filter(w=>normalize(reverse?w.word:w.translation)!==normalize(reverse?word.word:word.translation))).slice(0,3)]);for(let i=0;i<4;i++){const option=options[i],b=button('',()=>{if(checked||!option)return;checked=true;const correct=normalize(reverse?option.word:option.translation)===normalize(reverse?word.word:word.translation);feedback.textContent=correct?'Dobrze!':'Poprawna odpowiedź: '+answer(word);feedback.dataset.result=correct?'correct':'incorrect';window.TooWeeTools?.renderForSide?.(feedback,word,reverse?'target':'translation','material');for(const child of choices.children){child.disabled=true;if(child.dataset.correct==='true')child.dataset.result='correct';}if(!correct)b.dataset.result='incorrect';});b.append(node('span','ABCD'[i],'material-study-letter'),node('span',option?answer(option):'—'));b.dataset.correct=String(!!option&&normalize(reverse?option.word:option.translation)===normalize(reverse?word.word:word.translation));b.disabled=!option;choices.append(b);}response.append(choices);}}
     function move(delta){index=(index+words.length+delta)%words.length;render();}
     area.append(response,feedback);const navigation=node('footer',undefined,'material-study-navigation');navigation.append(button('← Poprzednie',()=>move(-1)),node('small',mode==='Quiz'?'A–D / 1–4 — odpowiedź · ← → — zmiana słowa':'← → — zmiana słowa'),button('Następne →',()=>move(1)));dialog.append(area,navigation);

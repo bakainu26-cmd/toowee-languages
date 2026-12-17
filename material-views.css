@@ -118,3 +118,33 @@ body[data-portal-mode=student] #wordCreationActions{display:none!important}
 }
 .tw-study-stack :is(.tw-vocab-image,.tw-study-picture img) { max-width: min(180px, 40vw); max-height: 125px; object-fit: contain; }
 [data-study-images=false] .tw-study-stack :is(.tw-vocab-image,.tw-study-picture) { display: none !important; }
+
+/* Keep written-answer feedback visible until the next card. */
+:is(#materialStudyDialog,#exercisePracticeDialog) [data-write-result=correct] {
+  --write-text: #215235;
+  --write-border: #43835a;
+  --write-bg: #e6f4ea;
+}
+:is(#materialStudyDialog,#exercisePracticeDialog) [data-write-result=incorrect] {
+  --write-text: #8c2935;
+  --write-border: #b94d59;
+  --write-bg: #fae8e9;
+}
+:is(#materialStudyDialog,#exercisePracticeDialog) form[data-write-result] input {
+  background: var(--write-bg);
+  border: 2px solid var(--write-border);
+  color: var(--write-text);
+}
+:is(#materialStudyDialog,#exercisePracticeDialog) form[data-write-result] input:focus {
+  outline: 2px solid var(--write-border);
+  outline-offset: 2px;
+}
+:is(#materialStudyDialog,#exercisePracticeDialog) p.tw-write-feedback[data-write-result] {
+  background: var(--write-bg);
+  border: 1px solid var(--write-border);
+  border-radius: 12px;
+  color: var(--write-text);
+  padding: 10px 14px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}

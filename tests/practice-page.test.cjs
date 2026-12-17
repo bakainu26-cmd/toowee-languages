@@ -3,6 +3,8 @@ const fs=require('node:fs');
 const {JSDOM}=require(process.env.TOOWEE_JSDOM_MODULE||'jsdom');
 const dom=new JSDOM('<main><div id="teacherPanel-resources"></div></main>',{url:'https://test.local',runScripts:'outside-only'});
 const w=dom.window,d=w.document;
+const scheduled=[];
+w.setTimeout=(run,delay)=>{scheduled.push({run,delay});};
 w.HTMLDialogElement.prototype.show=function(){this.setAttribute('open','');};
 w.HTMLDialogElement.prototype.showModal=function(){assert.fail('practice must open as a page');};
 w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
@@ -10,7 +12,7 @@ for(const file of ['game-ui.js','material-study.js','exercise-sets-core.js','exe
  w.eval(fs.readFileSync(__dirname+'/../'+file,'utf8'));
 }
 const button=(root,label)=>[...root.querySelectorAll('button')].find(b=>b.textContent===label);
-function answerAndAdvance(page){
+function answerAndAdvance(page,automatic=false){
  const field=page.querySelector('form input');
  assert.equal(d.activeElement,field);
  field.value='kot';
@@ -19,7 +21,10 @@ function answerAndAdvance(page){
  assert.match(page.textContent,/Dobrze/);
  assert.equal(d.activeElement,field);
  assert(field.readOnly);
- field.form.requestSubmit();
+ assert.equal(field.form.dataset.writeResult,'correct');
+ const timer=scheduled.shift();
+ assert.equal(timer.delay,1000);
+ if(automatic)timer.run();else{field.form.requestSubmit();timer.run();}
  assert.match(page.textContent,/dog/);
  assert.equal(d.activeElement,page.querySelector('form input'));
  assert.equal(page.querySelector('form input').value,'');
@@ -32,7 +37,7 @@ function answerAndAdvance(page){
  assert.equal(material.querySelector('.tw-study-stack'),null);
  button(material,'Wpisz słowo').click();
  assert(material.querySelector('.tw-study-stack'));
- answerAndAdvance(material);
+ answerAndAdvance(material,true);
  material.querySelector('.tw-study-star').click();
  assert.equal(material.querySelector('.tw-study-star').getAttribute('aria-pressed'),'true');
  button(material,'Tylko trudne (1)').click();
@@ -74,7 +79,11 @@ function answerAndAdvance(page){
  lastAnswer.value='wrong';
  lastAnswer.form.requestSubmit();
  assert.match(practice.textContent,/Poprawna odpowiedź: pies/);
- lastAnswer.form.requestSubmit();
+ assert.equal(lastAnswer.form.dataset.writeResult,'incorrect');
+ assert.equal(lastAnswer.getAttribute('aria-invalid'),'true');
+ const timer=scheduled.shift();
+ assert.equal(timer.delay,3000);
+ timer.run();
  assert.match(practice.textContent,/Koniec ćwiczenia/);
  console.log('PASS full-page material and exercise practice, with two-stage submission and focus');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>w.close());
