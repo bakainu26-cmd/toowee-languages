@@ -8,7 +8,7 @@ w.setTimeout=(run,delay)=>{scheduled.push({run,delay});};
 w.HTMLDialogElement.prototype.show=function(){this.setAttribute('open','');};
 w.HTMLDialogElement.prototype.showModal=function(){assert.fail('practice must open as a page');};
 w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
-for(const file of ['game-ui.js','material-study.js','exercise-sets-core.js','exercise-sets.js']){
+for(const file of ['game-ui.js','material-study.js','exercise-sets-core.js','teacher-game-setup.js','clear-game-setup.js','exercise-sets.js']){
  w.eval(fs.readFileSync(__dirname+'/../'+file,'utf8'));
 }
 const button=(root,label)=>[...root.querySelectorAll('button')].find(b=>b.textContent===label);
@@ -73,7 +73,9 @@ function answerAndAdvance(page,automatic=false){
  await write.onclick();
  const practice=d.querySelector('#exercisePracticeDialog[data-game-page][open]');
  assert(practice);
- await button(practice,'Rozpocznij grę →').onclick();
+ assert(practice.querySelector('.toowee-clear-setup'));
+ assert.match(practice.querySelector('.toowee-materials').textContent,/Animals · 2 pytań/);
+ practice.querySelector('form').requestSubmit();
  answerAndAdvance(practice);
  const lastAnswer=practice.querySelector('form input');
  lastAnswer.value='wrong';

@@ -84,7 +84,7 @@
 
   async function resolveRoom(value) {
     value = value.trim();
-    let kind;
+    let kind, online;
     if (/^https?:\/\//i.test(value)) {
       let url;
       try { url = new URL(value); } catch { throw Error('Nieprawidłowy link do gry.'); }
@@ -92,6 +92,7 @@
       const routes = {pictionary:'pictionary',room:'dice',kolekcje:'collections',pokoj:'sophie',homework:'homework'};
       const key = Object.keys(routes).find(key => url.searchParams.has(key));
       kind = routes[key];
+      online = kind==='homework'&&url.searchParams.get('tryb')==='online';
       value = url.searchParams.get(key) || '';
     }
     if (/^\d{6}$/.test(value)) {
@@ -102,7 +103,7 @@
     }
     if (/^P[a-f0-9]{8}$/i.test(value)) return {kind:'pictionary',code:value.toUpperCase()};
     if (/^[a-f0-9]{32}$/i.test(value)) return {kind:'dice',code:value.toLowerCase()};
-    if (/^[a-f0-9]{64}$/i.test(value)) return {kind:'homework',code:value.toLowerCase()};
+    if (/^[a-f0-9]{64}$/i.test(value)) return {kind:'homework',code:value.toLowerCase(),...(online?{online}:{})};
     if (/^[a-f0-9]{8}$/i.test(value)) return {kind,code:value.toUpperCase()};
     throw Error('Sprawdź kod gry lub wklej pełny link do gry.');
   }
@@ -114,7 +115,7 @@
       return;
     }
     if (kind === 'homework' && window.joinHomeworkByCode) {
-      await window.joinHomeworkByCode(code, nickname);
+      await window.joinHomeworkByCode(code, nickname, room.online);
       return;
     }
     if (kind === 'dice') {
