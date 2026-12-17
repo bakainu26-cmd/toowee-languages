@@ -31,6 +31,19 @@ function answerAndAdvance(page){
  assert(material);
  button(material,'Wpisz słowo').click();
  answerAndAdvance(material);
+ material.querySelector('.tw-study-star').click();
+ assert.equal(material.querySelector('.tw-study-star').getAttribute('aria-pressed'),'true');
+ button(material,'Tylko trudne (1)').click();
+ assert.match(material.textContent,/dog/);
+ assert(!material.textContent.includes('cat'));
+ material.querySelector('[role=switch]').click();
+ assert.equal(material.dataset.studyImages,'true');
+ await w.openMaterialStudy('set','words',async()=>({name:'Words',lang:'English',words}));
+ assert.equal(material.dataset.studyImages,'true');
+ button(material,'Tylko trudne (1)').click();
+ assert.match(material.textContent,/dog/);
+ material.querySelector('.tw-study-star').click();
+ assert.match(material.textContent,/Nie masz tu jeszcze/);
  material.dispatchEvent(new w.Event('cancel',{cancelable:true}));
  assert(!material.open);
 

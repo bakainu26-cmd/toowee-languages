@@ -70,3 +70,51 @@ table:has(>tbody.material-view[data-material-view=tiles]){display:block;width:10
 .material-create-form button{justify-self:end}
 body[data-portal-mode=student] #wordCreationActions{display:none!important}
 .material-creation-trigger{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:6px}
+
+/* Stacked TooWee study cards */
+
+:is(#materialStudyDialog,#exercisePracticeDialog)[data-study-images] {
+  --study-plum: #56264e;
+  --study-lilac: #efdeef;
+  --study-border: #bda0be;
+  background: #fbf5ec;
+  color: var(--study-plum);
+  padding: clamp(16px, 3vw, 36px);
+}
+:is(#materialStudyDialog,#exercisePracticeDialog) .tw-study-options,
+#materialStudyDialog > :is(.material-study-bar,.material-study-exercise,.material-study-navigation),
+#exercisePracticeDialog[data-study-images] > :is(form,.exercise-quiz,.exercise-toolbar,p) {
+  width: min(100%, 840px);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+#materialStudyDialog[data-study-images] .material-study-exercise { flex: 0 0 auto; }
+#materialStudyDialog[data-study-images] .material-study-response { height: auto; min-height: 48px; }
+#materialStudyDialog[data-study-images] .material-study-write { width: 100%; }
+#exercisePracticeDialog[data-study-images] > form { display: flex; gap: 12px; margin-block: 20px; }
+#exercisePracticeDialog[data-study-images] > form input { flex: 1; min-width: 0; }
+.tw-study-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block: 8px 18px; }
+.tw-study-filter { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--study-border); border-radius: 12px; }
+.tw-study-options button, .tw-study-card-meta .tw-study-star { margin: 0; color: var(--study-plum); background: transparent; box-shadow: none; }
+.tw-study-filter button[aria-pressed=true] { background: var(--study-plum); color: white; }
+.tw-study-image-switch { display: inline-flex; align-items: center; gap: 10px; }
+.tw-study-switch-track { display: inline-flex; align-items: center; box-sizing: border-box; width: 42px; height: 24px; padding: 3px; border-radius: 20px; background: #9c8b9b; }
+.tw-study-switch-track::before { content: ''; width: 18px; height: 18px; border-radius: 50%; background: white; }
+[aria-checked=true] > .tw-study-switch-track { justify-content: flex-end; background: var(--study-plum); }
+.tw-study-stack { position: relative; isolation: isolate; display: flow-root; box-sizing: border-box; width: min(calc(100% - 12px), 810px); margin: 0 auto 17px; color: var(--study-plum); background: var(--study-lilac); border: 1px solid var(--study-border); border-radius: 18px; }
+.tw-study-stack::before, .tw-study-stack::after { content: ''; position: absolute; z-index: -1; inset: 5px -5px -5px 5px; border: inherit; border-radius: inherit; pointer-events: none; }
+.tw-study-stack::after { inset: 10px -10px -10px 10px; }
+.tw-study-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--study-border); }
+.tw-study-card-meta strong { margin-right: auto; }
+.tw-study-card-meta progress { width: clamp(50px, 13vw, 160px); accent-color: var(--study-plum); }
+.tw-study-card-meta .tw-study-star { min-width: 44px; min-height: 44px; border: 1px solid var(--study-border); font-size: 24px; padding: 0 8px; }
+.tw-study-star[aria-pressed=true] { color: #88591e; background: #fff5dd; }
+#materialStudyDialog .tw-study-stack .material-study-card,
+#exercisePracticeDialog .tw-study-stack .exercise-flashcard {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px;
+  min-height: 125px; width: 100%; padding: 16px; margin: 0; box-sizing: border-box;
+  background: var(--study-lilac); color: var(--study-plum); border: 0; border-radius: 0 0 18px 18px; box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.tw-study-stack :is(.tw-vocab-image,.tw-study-picture img) { max-width: min(180px, 40vw); max-height: 125px; object-fit: contain; }
+[data-study-images=false] .tw-study-stack :is(.tw-vocab-image,.tw-study-picture) { display: none !important; }
