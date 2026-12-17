@@ -37,3 +37,35 @@ w.history.back();await tick();assert.equal(w.tooweeView,'student');assert.equal(
  current.close();fresh.close();
  console.log('PASS exercise set links restore details in a fresh tab');
 })().catch(error=>{console.error(error);process.exit(1);});
+
+(async()=>{
+ const dom=new JSDOM('<body><div id="teacherPanel-resources"></div></body>',{
+  url:'https://test.local/?ignored=1#/nauczyciel/wszystkie/resources/zestaw/private-set',
+  runScripts:'outside-only'
+ });
+ const w=dom.window,d=w.document;
+ w.tooweeView='teacher';
+ w.restoreTeacherPanelNavigation=async(_,options)=>assert.equal(options.openResources,false);
+ w.restoreTeacherFolderNavigation=()=>{};
+ for(const file of ['exercise-sets-core.js','exercise-sets.js','teacher-history.js'])w.eval(fs.readFileSync(__dirname+'/../'+file,'utf8'));
+ const calls=[];
+ const client={rpc:async(_,args)=>{
+  calls.push(args.p_action);
+  if(args.p_action==='get'){
+   assert.equal(args.p_data.id,'private-set');
+   return {data:{id:'private-set',title:'Mój zestaw na zajęcia',description:'',lang:'English',mine:true,cards:[]}};
+  }
+  throw Error('The saved link should open details directly.');
+ }};
+ w.dispatchEvent(new w.CustomEvent('toowee-account',{detail:{userId:'teacher',client}}));
+ w.dispatchEvent(new w.Event('toowee-profile'));
+ await w.tooweeInitialNavigation;
+ assert.deepEqual(calls,['get']);
+ assert.match(d.getElementById('teacherPanel-resources').textContent,/Mój zestaw na zajęcia/);
+ let copied;
+ Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async url=>{copied=url;}}});
+ await [...d.querySelectorAll('button')].find(b=>b.textContent==='Kopiuj link').onclick();
+ assert.equal(copied,'https://test.local/#/nauczyciel/wszystkie/resources/zestaw/private-set');
+ dom.window.close();
+ console.log('PASS actual exercise detail rendering and copy-link action');
+})().catch(error=>{console.error(error);process.exit(1);});
