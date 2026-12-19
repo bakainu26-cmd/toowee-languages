@@ -256,3 +256,54 @@ body #magicDiceGame.magic-homework-mode .magic-heading{margin:0 0 12px}
  body #magicDiceGame .magic-board,body #magicDiceGame.magic-classroom-mode .magic-board,body #magicDiceGame.magic-finished .magic-board{width:min(100%,420px)!important}
  body #magicDiceGame .magic-turn{width:100%;max-height:none;overflow:visible}
 }
+
+/* Vocabulary illustrations stay inside the word/answer row, as a small thumbnail. */
+body #magicDiceGame .magic-prompt{
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ box-sizing:border-box;height:auto!important;max-height:none!important;
+ min-width:0;flex:0 0 auto;overflow:hidden;
+}
+body #magicDiceGame .magic-word-label{
+ display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;
+}
+body #magicDiceGame .magic-prompt>.tw-vocab-image,
+body #magicDiceGame .magic-answers button>.tw-vocab-image{
+ position:static!important;display:block;flex:0 0 auto;box-sizing:border-box;
+ width:clamp(36px,4vw,54px)!important;height:clamp(36px,4vw,54px)!important;
+ min-width:0!important;min-height:0!important;max-width:54px!important;max-height:54px!important;
+ object-fit:contain!important;margin:0!important;padding:0!important;border-radius:8px;
+}
+body #magicDiceGame .magic-answers button:has(>.magic-word-label){
+ display:flex;justify-content:space-between;align-items:center;gap:8px;
+ height:auto!important;max-height:none!important;min-width:0;overflow:hidden;
+}
+body #magicDiceGame .magic-answers button>.tw-vocab-image{
+ width:clamp(28px,3vw,40px)!important;height:clamp(28px,3vw,40px)!important;
+ max-width:40px!important;max-height:40px!important;
+}
+body #magicDiceGame .magic-prompt>.tw-vocab-image[hidden],
+body #magicDiceGame .magic-answers button>.tw-vocab-image[hidden]{display:none!important}
+/* The board and the question must reserve their real height: a zero-basis
+   flex row previously let the board escape above the activity header. */
+body #magicDiceGame:not([hidden]){
+ height:auto!important;max-height:none!important;min-height:0;
+}
+body #magicDiceGame .magic-layout{
+ flex:0 0 auto!important;height:auto!important;max-height:none!important;
+ grid-template-rows:auto;align-content:start;min-height:min-content;
+}
+body #magicDiceGame .magic-layout>div{
+ height:auto!important;max-height:none!important;min-height:min-content;
+}
+.activity-focus #games.activity-playing[data-activity-kind=dice]{
+ overflow-y:auto!important;justify-content:flex-start!important;
+}
+.activity-focus #games.activity-playing[data-activity-kind=dice]>#magicDiceGame:not([hidden]){
+ flex:0 0 auto!important;margin:0 auto!important;overflow:visible!important;
+}
+#games:has(>#magicDiceGame:not([hidden]))>.directory-search,
+#teacherGameCatalog:has(#magicDiceGame:not([hidden]))>.directory-search{display:none!important}
+@media(max-width:700px){
+ body #magicDiceGame .magic-layout{grid-template-rows:auto auto}
+ body #magicDiceGame .magic-prompt{gap:8px}
+}
