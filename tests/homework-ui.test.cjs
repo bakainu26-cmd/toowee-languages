@@ -17,4 +17,25 @@ const onlineLink=w.document.querySelector('dialog input[readonly]').value;
 assert.equal(new URL(onlineLink).searchParams.get('tryb'),'online');
 w.document.querySelector('dialog').close();
 w.tooweeView='student';await w.openHomeworkHistory();assert(w.document.querySelector('.hw-dialog>header button'),'student history keeps close button');w.document.querySelector('dialog').close();
-w.history.replaceState({},'', '?homework='+code);w.dispatchEvent(new w.CustomEvent('toowee-account',{detail:{client,userId:null}}));await tick();let input=w.document.querySelector('[name=nickname]');input.value='Ala';input.closest('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();input=w.document.querySelector('.hw-answers input');assert(input);input.value='pies';input.closest('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert(w.document.body.textContent.includes('Poprawna odpowiedź: kot'));Array.from(w.document.querySelectorAll('button')).find(b=>b.textContent==='Dalej').click();await tick();assert(w.document.body.textContent.includes('Homework ukończone!'));w.document.querySelector('dialog').close();await w.joinHomeworkByCode(code,undefined,true);assert(w.document.querySelector('[data-online-practice=true]'));dom.window.close();console.log('PASS homework creation, closable student history, guest name, written answer, feedback and completion');})().catch(e=>{dom.window.close();console.error(e);process.exit(1)});
+w.history.replaceState({},'', '?homework='+code);w.dispatchEvent(new w.CustomEvent('toowee-account',{detail:{client,userId:null}}));await tick();let input=w.document.querySelector('[name=nickname]');input.value='Ala';input.closest('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();input=w.document.querySelector('.hw-answers input');assert(input);input.value='pies';input.closest('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert(w.document.body.textContent.includes('Poprawna odpowiedź: kot'));Array.from(w.document.querySelectorAll('button')).find(b=>b.textContent==='Dalej').click();await tick();assert(w.document.body.textContent.includes('Homework ukończone!'));w.document.querySelector('dialog').close();await w.joinHomeworkByCode(code,undefined,true);assert(w.document.querySelector('[data-online-practice=true]'));w.document.querySelector('dialog').close();
+w.history.replaceState({},'', '/');w.tooweeView='teacher';
+await w.TooWeeHomework.configure('saper',{lang:'English',name:'Saper test',words:[{id:'word',word:'cat',translation:'kot'}]});
+const saperForm=w.document.querySelector('#teacherGameCatalog form');
+const settings=[...saperForm.querySelectorAll('input[type=number]')];
+settings[1].value='5';settings[1].dispatchEvent(new w.Event('input'));settings[2].value='2';saperForm.requestSubmit();await tick();
+const saperCreate=calls.filter(x=>x.p_action==='create').at(-1).p_data;
+assert.equal(saperCreate.kind,'saper');assert.equal(saperCreate.saper_tiles,5);assert.equal(saperCreate.saper_bombs,2);
+w.document.querySelector('dialog').close();
+let pos=0;const makeSaper=()=>({id:'saper-attempt',kind:'saper',nickname:'Ala',position:pos,correct:pos,active_seconds:0,finished_at:pos===3?'now':null,question:{prompt:'cat'},feedback:{correct:true,solution:'kot'},saper:{count:5,student_tiles:[0,2,4].slice(0,pos),computer_tiles:[1,3].slice(0,pos),revealed_bombs:[0,3].filter(i=>[0,2,4].slice(0,pos).includes(i)||[1,3].slice(0,pos).includes(i)),student_bombs:pos?1:0,computer_bombs:pos>1?1:0}});
+const saperClient={rpc:async(_,x)=>({data:x.p_action==='info'?{kind:'saper',title:'Saper',goal:'game'}:x.p_action==='answer'?(pos++,makeSaper()):makeSaper()})};
+w.dispatchEvent(new w.CustomEvent('toowee-account',{detail:{client:saperClient,userId:null}}));await w.joinHomeworkByCode(code,'Ala');await tick();
+const nativeTimeout=w.setTimeout.bind(w);w.setTimeout=(fn,ms)=>nativeTimeout(fn,Math.min(ms,1));
+for(const i of [0,2,4]){
+ const tile=w.document.querySelectorAll('.saper-hw-tile')[i];assert(tile&&!tile.disabled);tile.click();
+ const answer=w.document.querySelector('.saper-hw-question input');answer.value='kot';answer.closest('form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();
+ assert(w.document.querySelector('.saper-hw-reveal'));
+ [...w.document.querySelectorAll('.saper-hw-question button')].find(x=>x.textContent==='Dalej').click();await new Promise(r=>setTimeout(r,25));
+}
+assert(w.document.body.textContent.includes('Remis!'));
+dom.window.close();console.log('PASS homework creation, closable student history, guest name, written answer, feedback and completion');})().catch(e=>{dom.window.close();console.error(e);process.exit(1)});
+
