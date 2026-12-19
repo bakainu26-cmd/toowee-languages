@@ -8,7 +8,7 @@
 .hw-dialog.hw-game-play[data-kind="saper"]>.hw-game-description{background:transparent;padding:0;margin:0;gap:8px;color:#987c9b;font-size:13px;flex-shrink:0}
 .hw-dialog.hw-game-play[data-kind="saper"]>.hw-status{margin:0}
 .hw-game-play[data-kind="saper"] .hw-player-body.saper-hw{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1;align-items:stretch;width:100%;max-width:none;overflow:auto;text-align:left;padding:0;margin:0}
-.hw-game-play[data-kind="saper"] .saper-hw-turn{margin:0;text-align:left!important;flex-shrink:0}
+.hw-game-play[data-kind="saper"] .saper-hw-turn{margin:0;text-align:left!important;flex-shrink:0;line-height:1.35;min-height:1.35em}
 .saper-hw-scores{display:flex;justify-content:flex-start;gap:10px;overflow:auto;flex-shrink:0;max-height:20vh}
 .saper-hw-player{min-width:120px;background:#f4ebf6;border:2px solid #e1cce8;border-radius:16px;padding:10px 16px}
 .saper-hw-player.active{border-color:#9663a4;background:#e6d2ed}
@@ -54,6 +54,6 @@
 @keyframes saper-hw-wave{0%,100%{transform:rotate(0)}15%,55%{transform:rotate(-14deg)}35%,75%{transform:rotate(14deg)}}
 @keyframes saper-hw-burst{0%,55%{transform:scale(.3);opacity:0}70%{opacity:.8}100%{transform:scale(1.45);opacity:0}}
 @keyframes saper-hw-sparkle{0%,20%{opacity:0;transform:scale(.3) translateY(10px)}55%{opacity:1;transform:scale(1.2) translateY(-8px)}100%{opacity:.7;transform:scale(.85) translateY(-14px)}}
-@media(max-width:600px){.hw-dialog.hw-game-play[data-kind="saper"]{padding:10px;gap:8px}.hw-dialog.hw-game-play[data-kind="saper"]>header{flex-wrap:wrap;gap:8px}.hw-dialog.hw-game-play[data-kind="saper"]>header img{width:36px;height:36px}.hw-dialog.hw-game-play[data-kind="saper"]>header h2{font-size:24px}.hw-dialog.hw-game-play[data-kind="saper"]>header button{padding:7px 9px;font-size:13px}.saper-hw-player{padding:6px 10px;font-size:14px;min-width:100px}.saper-hw-board{gap:5px}.hw-dialog .saper-hw-board .saper-hw-tile{border-radius:8px;font-size:22px}.saper-hw-board .saper-hw-bomb,.saper-hw-board .saper-hw-cat{width:min(100%,32px);height:32px}.hw-dialog dialog.saper-hw-question{padding:20px}}
+@media(max-width:600px){.hw-dialog.hw-game-play[data-kind="saper"]{padding:10px;gap:8px}.hw-dialog.hw-game-play[data-kind="saper"]>header{flex-wrap:wrap;gap:8px}.hw-dialog.hw-game-play[data-kind="saper"]>header img{width:36px;height:36px}.hw-dialog.hw-game-play[data-kind="saper"]>header h2{font-size:24px}.hw-dialog.hw-game-play[data-kind="saper"]>header button{padding:7px 9px;font-size:13px}.hw-game-play[data-kind="saper"] .saper-hw-turn{min-height:2.7em}.saper-hw-player{padding:6px 10px;font-size:14px;min-width:100px}.saper-hw-board{gap:5px}.hw-dialog .saper-hw-board .saper-hw-tile{border-radius:8px;font-size:22px}.saper-hw-board .saper-hw-bomb,.saper-hw-board .saper-hw-cat{width:min(100%,32px);height:32px}.hw-dialog dialog.saper-hw-question{padding:20px}}
 @media(max-height:650px){.saper-hw-art.cat,.saper-hw-art .saper-hw-cat{width:160px;height:160px}.saper-hw-art{margin:0 auto}.hw-dialog dialog.saper-hw-question{gap:8px;padding:16px}}
 @media(prefers-reduced-motion:reduce){.saper-hw-reveal,.saper-hw-reveal .saper-hw-clover,.saper-hw-burst,.saper-hw-sparkles>span{animation:none}.saper-hw-sparkles>span{opacity:.7}}
