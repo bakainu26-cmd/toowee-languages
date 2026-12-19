@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const modes={saper:['classroom','homework'],sbh:['classroom'],dice:['classroom','online'],collections:['online'],sophie:['online'],match:['classroom'],memory:['classroom'],quiz:['classroom','homework'],write:['classroom','online','homework'],pictionary:['classroom','online'],falling:['classroom'],board:['classroom'],flashcards:['classroom']};
+ const modes={saper:['classroom','homework'],sbh:['classroom'],dice:['classroom','online','homework'],collections:['online'],sophie:['online'],match:['classroom'],memory:['classroom'],quiz:['classroom','homework'],write:['classroom','online','homework'],pictionary:['classroom','online'],falling:['classroom'],board:['classroom'],flashcards:['classroom']};
  const dialog=document.createElement('dialog');dialog.id='gameDeliveryDialog';dialog.className='game-delivery-dialog';dialog.setAttribute('aria-labelledby','gameDeliveryTitle');document.body.append(dialog);let resolve=null;
  function end(value=null){const done=resolve;resolve=null;if(dialog.open)dialog.close();done?.(value);}
  const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
