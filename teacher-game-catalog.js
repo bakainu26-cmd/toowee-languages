@@ -128,7 +128,7 @@
   },'profile'));
  }
  window.openTeacherListGameCatalog=async(profileId,setId,lang)=>{
-  const token=++version,context=await window.getStudentGameMaterials(profileId,lang);if(token!==version)return;
+  const token=++version,context=await window.getStudentGameMaterials(profileId,lang,setId);if(token!==version)return;
   const selected=context.sets.find(s=>s.id===setId&&s.lang===lang);if(!selected)throw Error('Ta lista nie jest dostępna w profilu ucznia i wybranym języku.');
   const profile=(window.tooweeStudentProfiles||[]).find(p=>p.id===profileId);
   const ctx={...context,profile_id:profileId,lang,list_id:setId,source_name:selected.name,name:((profile?.first_name||'Uczeń')+' · '+selected.name),sets:[selected],folders:context.folders.filter(f=>f.id===selected.folder_id),words:context.words.filter(w=>w.folder_id===setId&&w.lang===lang)};
