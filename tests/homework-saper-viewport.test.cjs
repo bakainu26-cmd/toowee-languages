@@ -31,7 +31,7 @@ const root=path.resolve(__dirname,'..');
   const q=await question.boundingBox(),b=await board.boundingBox();
   assert(q.width<=620.5&&q.width<=width-23&&q.height<height-20,'compact modal fits viewport');
   assert(Math.abs(q.x+q.width/2-width/2)<3&&Math.abs(q.y+q.height/2-height/2)<3,'modal centered');
-  assert(Math.abs(b.width-initial.width)<2&&Math.abs(b.height-initial.height)<2,'board stays visible at original size');
+  assert(Math.abs(b.width-initial.width)<2&&Math.abs(b.height-initial.height)<2,'board stays visible at original size: '+JSON.stringify({width,height,initial,b}));
   assert(await page.locator('.saper-hw-board .saper-hw-tile.open').count()===1);
   assert(await question.locator('.saper-hw-sparkles').count()===1);
   await page.getByRole('button',{name:'Dalej',exact:true}).click();
