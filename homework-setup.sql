@@ -3,7 +3,7 @@ begin;
 create table if not exists public.toowee_homework(
  id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users(id) on delete cascade,
  code text not null unique default replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-',''),
- title text not null check(length(title) between 1 and 200), kind text not null check(kind in('quiz','write','saper')),
+ title text not null check(length(title) between 1 and 200), kind text not null check(kind in('quiz','write','saper','dice')),
  lang text not null check(lang in('English','Japanese','Spanish')), target_lang text not null default 'Polish',
  questions jsonb not null, source_kind text not null check(source_kind in('vocabulary','exercise')),
  goal text not null check(goal in('game','time','questions','correct')), goal_value integer not null check(goal_value between 1 and 3600),
@@ -32,12 +32,17 @@ alter table public.toowee_homework_answers enable row level security;
 revoke all on public.toowee_homework,public.toowee_homework_attempts,public.toowee_homework_answers from public,anon,authenticated;
 
 alter table public.toowee_homework drop constraint if exists toowee_homework_kind_check;
-alter table public.toowee_homework add constraint toowee_homework_kind_check check(kind in('quiz','write','saper'));
+alter table public.toowee_homework add constraint toowee_homework_kind_check check(kind in('quiz','write','saper','dice'));
 alter table public.toowee_homework add column if not exists saper_tiles integer not null default 20;
 alter table public.toowee_homework add column if not exists saper_bombs integer not null default 5;
 alter table public.toowee_homework_attempts add column if not exists saper_bomb_tiles integer[] not null default '{}';
 alter table public.toowee_homework_attempts add column if not exists saper_student_tiles integer[] not null default '{}';
 alter table public.toowee_homework_attempts add column if not exists saper_computer_tiles integer[] not null default '{}';
+
+alter table public.toowee_homework add column if not exists dice_size integer not null default 4;
+alter table public.toowee_homework add column if not exists dice_quota integer not null default 1;
+alter table public.toowee_homework_attempts add column if not exists dice_stats jsonb not null default '{}';
+alter table public.toowee_homework_attempts add column if not exists dice_revision integer not null default 0;
 
 create or replace function public.toowee_homework_rpc(p_action text,p_data jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $hw$
@@ -45,6 +50,7 @@ declare
  who uuid:=auth.uid(); h public.toowee_homework%rowtype; a public.toowee_homework_attempts%rowtype;
  sid uuid; source_ids uuid[]; words jsonb; q jsonb; item jsonb; options jsonb; answer_text text; guest text; hash text; nick text;
  idx integer; n integer; board_count integer; bomb_count integer; selected_tile integer; computer_tile integer; amount integer; passed boolean; teacher boolean; own boolean; t timestamptz:=clock_timestamp();
+ dice_size integer; dice_quota integer; stats jsonb; rev integer; turns integer; answer_count integer; ord bigint; old_turns integer;
  report jsonb; failures jsonb; fid uuid; recipient uuid; page_no integer:=greatest(0,least(10000,coalesce((p_data->>'page')::integer,0)));
 begin
  teacher:=who is not null and exists(select 1 from public.toowee_accounts where id=who and role in('teacher','admin'));
@@ -53,7 +59,7 @@ begin
   select * into h from public.toowee_homework where id=(p_data->>'id')::uuid;
   if found then if h.owner_id<>who then raise exception 'Brak dostępu.';end if;return jsonb_build_object('id',h.id,'code',h.code);end if;
   if (select count(*) from public.toowee_homework where owner_id=who and created_at>t-interval '1 day')>=100 then raise exception 'Osiągnięto dzienny limit 100 prac domowych.';end if;
-  if coalesce(p_data->>'kind','') not in('quiz','write','saper') then raise exception 'Wybierz grę obsługującą Homework.';end if;
+  if coalesce(p_data->>'kind','') not in('quiz','write','saper','dice') then raise exception 'Wybierz grę obsługującą Homework.';end if;
   if coalesce(p_data->>'lang','') not in('English','Japanese','Spanish') then raise exception 'Wybierz język.';end if;
   if length(btrim(coalesce(p_data->>'title',''))) not between 1 and 200 then raise exception 'Wpisz tytuł (do 200 znaków).';end if;
   if coalesce(p_data->>'goal','') not in('game','time','questions','correct') then raise exception 'Wybierz warunek ukończenia.';end if;
@@ -91,10 +97,15 @@ begin
    board_count:=(p_data->>'saper_tiles')::integer; bomb_count:=(p_data->>'saper_bombs')::integer;
    if board_count is null or board_count not between 5 and 100 or bomb_count is null or bomb_count not between 1 and board_count or p_data->>'goal'<>'game' then raise exception 'Wybierz 5–100 pól i od 1 bomby do liczby pól.';end if;
    amount:=(board_count+1)/2;
+  elsif p_data->>'kind'='dice' then
+   dice_size:=(p_data->>'dice_size')::integer; dice_quota:=(p_data->>'dice_quota')::integer;
+   if dice_size is null or dice_size not in(3,4,5) or dice_quota is null or dice_quota not between 1 and 10 or p_data->>'goal'<>'game' then raise exception 'Wybierz planszę 3×3, 4×4 lub 5×5 i 1–10 poprawnych odpowiedzi.';end if;
+   if (select count(distinct c->>'answer') from jsonb_array_elements(words)c)<2 then raise exception 'Magic Dice wymaga co najmniej dwóch różnych odpowiedzi.';end if;
+   amount:=dice_size*dice_size;
   elsif p_data->>'goal'='game' then amount:=jsonb_array_length(words);end if;
-  insert into public.toowee_homework(id,owner_id,title,kind,lang,target_lang,questions,source_kind,goal,goal_value,deadline,saper_tiles,saper_bombs)
+  insert into public.toowee_homework(id,owner_id,title,kind,lang,target_lang,questions,source_kind,goal,goal_value,deadline,saper_tiles,saper_bombs,dice_size,dice_quota)
    values((p_data->>'id')::uuid,who,btrim(p_data->>'title'),p_data->>'kind',p_data->>'lang',left(coalesce(p_data->>'target_lang','Polish'),30),words,
-   case when source_ids is null then 'vocabulary' else 'exercise' end,p_data->>'goal',amount,nullif(p_data->>'deadline','')::timestamptz,coalesce(board_count,20),coalesce(bomb_count,5)) returning * into h;
+   case when source_ids is null then 'vocabulary' else 'exercise' end,p_data->>'goal',amount,nullif(p_data->>'deadline','')::timestamptz,coalesce(board_count,20),coalesce(bomb_count,5),coalesce(dice_size,4),coalesce(dice_quota,1)) returning * into h;
   return jsonb_build_object('id',h.id,'code',h.code);
  end if;
  if p_action='list' then
@@ -134,7 +145,7 @@ begin
   if not coalesce(own,false) and (who is null or h.owner_id<>who) then raise exception 'Brak dostępu do wyników.';end if;
   select coalesce(jsonb_agg(jsonb_build_object('prompt',h.questions->r.question_index->>'prompt','answer',h.questions->r.question_index->>'answer','response',r.response,'correct',r.correct,'sequence',r.sequence,'answered_at',r.answered_at) order by r.sequence),'[]') into report from public.toowee_homework_answers r where r.attempt_id=a.id;
   select coalesce(jsonb_agg(x.q),'[]') into failures from(select distinct h.questions->r.question_index q from public.toowee_homework_answers r where r.attempt_id=a.id and not r.correct)x;
-  if p_action='report' then return jsonb_build_object('title',h.title,'nickname',a.nickname,'kind',h.kind,'source_kind',h.source_kind,'position',a.position,'correct',a.correct,'active_seconds',a.active_seconds,'finished_at',a.finished_at,'answers',report,'difficult',failures,'review_folder',a.review_folder,'student_bombs',cardinality(array(select unnest(a.saper_student_tiles) intersect select unnest(a.saper_bomb_tiles))),'computer_bombs',cardinality(array(select unnest(a.saper_computer_tiles) intersect select unnest(a.saper_bomb_tiles))));end if;
+  if p_action='report' then return jsonb_build_object('title',h.title,'nickname',a.nickname,'kind',h.kind,'source_kind',h.source_kind,'position',a.position,'correct',a.correct,'active_seconds',a.active_seconds,'finished_at',a.finished_at,'answers',report,'difficult',failures,'review_folder',a.review_folder,'dice_stats',case when h.kind='dice' then a.dice_stats end,'student_bombs',cardinality(array(select unnest(a.saper_student_tiles) intersect select unnest(a.saper_bomb_tiles))),'computer_bombs',cardinality(array(select unnest(a.saper_computer_tiles) intersect select unnest(a.saper_bomb_tiles))));end if;
   if who is null then raise exception 'Zaloguj się, aby zapisać listę trudnych słówek.';end if;
   if h.source_kind<>'vocabulary' then raise exception 'To zestaw zadań — trudne pytania są w podsumowaniu.';end if;
   if jsonb_array_length(failures)=0 then raise exception 'Brak błędnych odpowiedzi w tym podejściu.';end if;
@@ -164,6 +175,38 @@ begin
   select * into a from public.toowee_homework_attempts where id=(p_data->>'attempt_id')::uuid and homework_id=h.id for update;
   if not found then raise exception 'Nie znaleziono podejścia.';end if;
   if not coalesce(who is not null and a.user_id=who or a.user_id is null and hash is not null and a.guest_hash=hash,false) then raise exception 'Brak dostępu do podejścia.';end if;
+ end if;
+ if h.kind='dice' then
+  if p_action not in('start','state','dice_sync') then raise exception 'Nieznana operacja Magic Dice.';end if;
+  if p_action='dice_sync' and a.finished_at is null then
+   rev:=(p_data->>'revision')::integer;
+   if rev is null or rev<1 then raise exception 'Nieprawidłowa wersja zapisu.';end if;
+   if rev>a.dice_revision then
+    stats:=p_data->'stats';
+    if jsonb_typeof(stats) is distinct from 'object' or octet_length(stats::text)>1000000 or jsonb_typeof(stats->'resume') is distinct from 'object' or jsonb_typeof(stats->'answers') is distinct from 'array' or jsonb_typeof(stats->'resume'->'board') is distinct from 'array' or jsonb_typeof(stats->'resume'->'rules') is distinct from 'array' then raise exception 'Nieprawidłowy zapis Magic Dice.';end if;
+    turns:=(stats->>'turns')::integer;old_turns:=coalesce((a.dice_stats->>'turns')::integer,0);answer_count:=jsonb_array_length(stats->'answers');
+    if turns is null or turns not between old_turns and h.goal_value or jsonb_array_length(stats->'resume'->'board')<>h.goal_value or jsonb_array_length(stats->'resume'->'rules')<>h.goal_value
+     or (stats->'resume'->>'turn')::integer is distinct from turns or (stats->>'totalTurns')::integer is distinct from h.goal_value or (stats->>'finished')::boolean is distinct from (turns=h.goal_value)
+     or stats->'resume'->'finished' is distinct from stats->'finished' or stats->'resume'->'answers' is distinct from stats->'answers' or answer_count<a.position then raise exception 'Nieprawidłowy postęp Magic Dice.';end if;
+    if exists(select 1 from jsonb_array_elements(stats->'resume'->'board')c where c<>'null'::jsonb and (coalesce(c->>'color','') not in('red','yellow','green','blue','purple') or coalesce(c->>'value','') not in('1','2','3','4','5','6'))) then raise exception 'Nieprawidłowa kostka.';end if;
+    for item,ord in select value,ordinality from jsonb_array_elements(stats->'answers') with ordinality where ordinality>a.position loop
+     select (ordinality-1)::integer,value into idx,q from jsonb_array_elements(h.questions) with ordinality where value->>'prompt'=item->>'prompt' and value->>'answer'=item->>'solution' limit 1;
+     answer_text:=item->>'answer';
+     if idx is null or length(coalesce(answer_text,'')) not between 1 and 2000 then raise exception 'Nieprawidłowa odpowiedź Magic Dice.';end if;
+     passed:=public.toowee_answer_equal(answer_text,q->>'answer');
+     insert into public.toowee_homework_answers(attempt_id,sequence,question_index,response,correct) values(a.id,(ord-1)::integer,idx,answer_text,passed);
+     a.correct:=a.correct+case when passed then 1 else 0 end;
+    end loop;
+    if a.correct<turns*h.dice_quota then raise exception 'Za mało poprawnych odpowiedzi.';end if;
+    a.position:=answer_count;
+    a.active_seconds:=greatest(a.active_seconds,least(greatest(0,coalesce((stats->>'elapsed')::integer,0)),greatest(0,extract(epoch from(t-a.started_at))::integer)));
+    if turns=h.goal_value then a.finished_at:=t;end if;
+    a.dice_stats:=stats;a.dice_revision:=rev;
+    update public.toowee_homework_attempts set dice_stats=a.dice_stats,dice_revision=a.dice_revision,position=a.position,correct=a.correct,active_seconds=a.active_seconds,finished_at=a.finished_at,updated_at=t where id=a.id;
+   end if;
+  end if;
+  return jsonb_build_object('id',a.id,'nickname',a.nickname,'title',h.title,'kind',h.kind,'position',a.position,'correct',a.correct,'active_seconds',a.active_seconds,'finished_at',a.finished_at,
+   'dice',jsonb_build_object('size',h.dice_size,'quota',h.dice_quota,'lang',h.lang,'questions',h.questions,'stats',a.dice_stats,'revision',a.dice_revision));
  end if;
  if p_action not in('start','state','pulse','answer') then raise exception 'Nieznana operacja.';end if;
  if a.finished_at is null then
