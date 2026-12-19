@@ -234,7 +234,7 @@ body.collections-open{overflow:hidden}.collections-dialog{width:min(1380px,96vw)
 /* Keep the play area independent of changing counters, goal contents and hover.
    The same square stays in place from choosing toys to emptying the stash. */
 #collectionsDialog[data-view=game] .collection-spatial>.collection-stash{
- height:38px;min-height:38px;max-height:38px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+ height:44px;min-height:44px;max-height:44px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
 }
 #collectionsDialog[data-view=game] .collection-spatial>.collection-goals{
  grid-template-columns:repeat(3,minmax(0,1fr));
@@ -252,10 +252,15 @@ body.collections-open{overflow:hidden}.collections-dialog{width:min(1380px,96vw)
 #collectionsDialog[data-view=game] .collection-ranking{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #collectionsDialog[data-view=game] .collection-turn{height:25px;min-height:25px;overflow:auto}
 @media(max-width:760px){
- #collectionsDialog[data-view=game] .collection-spatial>.collection-stash{height:34px;min-height:34px;max-height:34px}
+ #collectionsDialog[data-view=game] .collection-spatial>.collection-stash{height:36px;min-height:36px;max-height:36px}
  #collectionsDialog[data-view=game] .collection-goals .collection-card{grid-template-rows:23px 15px 20px}
  #collectionsDialog[data-view=game] .collection-goal-icons{gap:1px}
  #collectionsDialog[data-view=game] .collection-goal-icons .collection-toy{font-size:clamp(10px,3vw,14px)}
  #collectionsDialog[data-view=game] .collection-sequence-arrow{font-size:8px}
  #collectionsDialog[data-view=game] .collection-turn{height:34px;min-height:34px}
 }
+
+/* Notices belong to the side panel, never to the board's vertical budget. */
+#collectionsDialog[data-view=game][open] #collectionsStatus{display:none!important}
+#collectionsDialog[data-view=game] .collection-active-status{flex:0 0 auto;min-height:0;max-height:24%;overflow:auto;margin:0;padding:5px 7px;border-radius:8px;background:#fff9ef;color:#61427a;font-size:12px;line-height:1.25}
+#collectionsDialog[data-view=game] .collection-active-status:empty{display:none}
