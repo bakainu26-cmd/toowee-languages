@@ -1,7 +1,59 @@
-.hw-game-play[data-kind="saper"] .hw-player-body.saper-hw{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1;align-items:stretch;width:100%;max-width:none;overflow:auto;text-align:center;padding:clamp(8px,2vw,20px)}
-.saper-hw-scores{display:flex;justify-content:center;gap:12px}.saper-hw-player{min-width:120px;background:#f4ebf6;border:2px solid #e1cce8;border-radius:16px;padding:10px 16px}.saper-hw-player.active{border-color:#9663a4;background:#e6d2ed}.saper-hw-counter{display:flex;align-items:center;justify-content:center;gap:3px;min-height:32px;margin-top:5px}.saper-hw-counter img{width:26px;height:30px;object-fit:contain}.saper-hw-counter .empty{opacity:.22;filter:grayscale(1)}
-.saper-hw-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(35px,1fr));gap:8px;flex:1;min-height:240px}.saper-hw-board[hidden]{display:none!important}.saper-hw-board .saper-hw-tile{min-width:0;min-height:0;padding:3px;font:bold clamp(18px,3vw,42px) Georgia,serif;background:#ead9ef;border:1px solid #d5b6df;border-radius:14px;display:grid;place-items:center;color:#633d65}.saper-hw-board .open{background:#faf5fb;border-style:dashed;opacity:1}.saper-hw-bomb,.saper-hw-cat{display:block;width:clamp(24px,6vh,60px);height:clamp(24px,6vh,60px)}.saper-hw-bomb img{width:100%;height:100%;object-fit:contain}.saper-hw-cat{position:relative;background:url('assets/saper-lucky-cat.webp') 0 0/200% 100% no-repeat}.saper-hw-clover{position:absolute;left:49%;top:24%;width:46%;height:46%;background:url('assets/saper-lucky-cat.webp') 100% 0/200% 100% no-repeat;transform-origin:40% 92%}
-.saper-hw-question{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;flex:1;background:#fffaf3;border:1px solid #ceadd9;border-radius:26px;padding:20px;min-height:0}.saper-hw-prompt{font-size:clamp(24px,4vw,40px);overflow-wrap:anywhere;white-space:pre-wrap}.saper-hw-question form{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(100%,650px)}.saper-hw-question input{min-width:0;flex:1 1 200px}.saper-hw-question .saper-hw-bomb,.saper-hw-question .saper-hw-cat{width:clamp(110px,22vh,220px);height:clamp(110px,22vh,220px)}
-.saper-hw-reveal{animation:saper-hw-appear 1.15s ease-out both}.saper-hw-bomb.saper-hw-reveal{animation:saper-hw-explode 1.15s ease-out both}.saper-hw-reveal .saper-hw-clover{animation:saper-hw-wave 1.15s ease-in-out both}
-@keyframes saper-hw-appear{0%{opacity:0;transform:scale(.8) translateY(10px)}30%,100%{opacity:1;transform:scale(1) translateY(0)}}@keyframes saper-hw-explode{0%{transform:scale(.3) rotate(-12deg);opacity:0}20%{opacity:1;transform:scale(1) rotate(10deg)}35%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}65%{transform:rotate(-6deg)}80%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes saper-hw-wave{0%,100%{transform:rotate(0)}15%,55%{transform:rotate(-14deg)}35%,75%{transform:rotate(14deg)}}
-@media(max-width:600px){.saper-hw-board{gap:4px}.saper-hw-board .saper-hw-tile{border-radius:8px;font-size:18px}.saper-hw-board .saper-hw-bomb,.saper-hw-board .saper-hw-cat{width:min(100%,32px);height:32px}}@media(prefers-reduced-motion:reduce){.saper-hw-reveal,.saper-hw-reveal .saper-hw-clover{animation:none}}
+/* Saper Homework uses the same compact layout, watercolor artwork and reveal proportions as classroom Saper. */
+.hw-dialog.hw-game-play[data-kind="saper"]{box-sizing:border-box;padding:18px;gap:12px;overflow:hidden;background:#fffaf3;color:#633d65;font:17px system-ui,sans-serif}
+.hw-dialog.hw-game-play[data-kind="saper"]>header{gap:12px;border:0;padding:0;align-items:center}
+.hw-dialog.hw-game-play[data-kind="saper"]>header img{width:56px;height:56px;object-fit:contain}
+.hw-dialog.hw-game-play[data-kind="saper"]>header h2{font:700 32px Georgia,serif;color:#633d65;margin:0}
+.hw-dialog.hw-game-play[data-kind="saper"]>header button{font:inherit;color:#633d65;background:#eee2f2;border:1px solid #d5b6df;border-radius:14px;padding:10px 18px;margin:0}
+.hw-dialog.hw-game-play[data-kind="saper"]>.tw-dialog-x{display:none!important}
+.hw-dialog.hw-game-play[data-kind="saper"]>.hw-game-description{background:transparent;padding:0;margin:0;gap:8px;color:#987c9b;font-size:13px;flex-shrink:0}
+.hw-dialog.hw-game-play[data-kind="saper"]>.hw-status{margin:0}
+.hw-game-play[data-kind="saper"] .hw-player-body.saper-hw{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1;align-items:stretch;width:100%;max-width:none;overflow:auto;text-align:left;padding:0;margin:0}
+.hw-game-play[data-kind="saper"] .saper-hw-turn{margin:0;text-align:left!important;flex-shrink:0}
+.saper-hw-scores{display:flex;justify-content:flex-start;gap:10px;overflow:auto;flex-shrink:0;max-height:20vh}
+.saper-hw-player{min-width:120px;background:#f4ebf6;border:2px solid #e1cce8;border-radius:16px;padding:10px 16px}
+.saper-hw-player.active{border-color:#9663a4;background:#e6d2ed}
+.saper-hw-counter{display:flex;align-items:center;gap:3px;min-height:32px;margin-top:5px}
+.saper-hw-counter img{width:26px;height:30px;object-fit:contain}.saper-hw-counter .empty{opacity:.22;filter:grayscale(1)}
+.saper-hw-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:10px;flex:1;min-height:0;overflow:hidden}
+.hw-dialog .saper-hw-board .saper-hw-tile{min-width:0;min-height:0;margin:0;padding:3px;font:bold clamp(20px,3vw,42px) Georgia,serif;background:#ead9ef;border:1px solid #d5b6df;border-radius:14px;display:grid;place-items:center;color:#633d65}
+.hw-dialog .saper-hw-board .saper-hw-tile:disabled{opacity:1;cursor:default}
+.hw-dialog .saper-hw-board .open{background:#faf5fb;color:#987c9b;border-style:dashed;opacity:1}
+.saper-hw-bomb,.saper-hw-cat{display:block;width:clamp(24px,6vh,60px);height:clamp(24px,6vh,60px)}
+.saper-hw-bomb img{width:100%;height:100%;object-fit:contain}
+.saper-hw-cat{position:relative;background:url('assets/saper-lucky-cat.webp') 0 0/200% 100% no-repeat}
+.saper-hw-clover{position:absolute;left:49%;top:24%;width:46%;height:46%;background:url('assets/saper-lucky-cat.webp') 100% 0/200% 100% no-repeat;transform-origin:40% 92%}
+/* A native modal keeps the board visible behind the exact same dimmed backdrop used in Classroom. */
+.hw-dialog dialog.saper-hw-question{position:fixed;inset:0;box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-width:620px;height:fit-content;max-height:calc(100dvh - 32px);margin:auto;overflow:auto;background:#fffaf3;color:#633d65;border:1px solid #ceadd9;border-radius:26px;padding:28px;text-align:center;flex:none}
+.hw-dialog dialog.saper-hw-question:not([open]){display:none!important}
+.hw-dialog dialog.saper-hw-question[open]{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:flex-start}
+.saper-hw-question::backdrop{background:#46304780}
+.hw-dialog .saper-hw-question h2{font:700 24px Georgia,serif;margin:0 0 6px}
+.hw-dialog .saper-hw-question.showing-result h2{font-size:20px;margin-bottom:0}
+.hw-dialog .saper-hw-question h3{font:700 30px Georgia,serif;margin:6px 0}
+.saper-hw-prompt{font-size:clamp(24px,4vw,40px);overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0}
+.saper-hw-question form{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin:0}
+.hw-dialog .saper-hw-question input{min-width:0;width:100%;max-width:420px;padding:12px}
+.hw-dialog .saper-hw-question button{font:inherit;margin:0;padding:10px 18px;border-radius:14px}
+.hw-dialog .saper-hw-question button[type=submit],.hw-dialog .saper-hw-question .saper-hw-next{background:#79527e;color:white;min-width:140px}
+.hw-dialog .saper-hw-question .saper-hw-next{margin-top:12px}
+.saper-hw-feedback{margin:0;max-width:100%;overflow-wrap:anywhere}
+.saper-hw-art{position:relative;display:grid;place-items:center;width:180px;height:180px;margin:6px auto 10px;isolation:isolate;flex-shrink:0}
+.saper-hw-art.cat{width:220px;height:220px}
+.saper-hw-art .saper-hw-bomb{width:150px;height:150px;position:relative;z-index:1}
+.saper-hw-art .saper-hw-cat{width:220px;height:220px;filter:drop-shadow(0 6px 6px #80508615)}
+.saper-hw-art.cat::before{content:'';position:absolute;inset:15px;background:radial-gradient(circle,#f2dce9 0%,#eee1f4 55%,#fffaf300 72%);border-radius:50%;z-index:-1}
+.saper-hw-reveal.cat{animation:saper-hw-appear 1.15s ease-out both}
+.saper-hw-reveal.bomb{animation:saper-hw-explode 1.15s ease-out both}
+.saper-hw-reveal .saper-hw-clover{animation:saper-hw-wave 1.15s ease-in-out both}
+.saper-hw-burst{position:absolute;inset:0;border:8px solid #d6acce;border-radius:50%;opacity:0;animation:saper-hw-burst 1.15s ease-out both;z-index:0}
+.saper-hw-sparkles{position:absolute;inset:0;pointer-events:none}
+.saper-hw-sparkles>span{position:absolute;left:calc(10% + var(--spark)*15%);top:8%;color:#bf94c6;font-size:26px;animation:saper-hw-sparkle 1.15s ease-out both;animation-delay:calc(var(--spark)*.025s)}
+.saper-hw-sparkles>span:nth-child(even){top:75%;color:#e1b572}
+@keyframes saper-hw-appear{0%{opacity:0;transform:scale(.8) translateY(10px)}30%,100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes saper-hw-explode{0%{transform:scale(.3) rotate(-12deg);opacity:0}20%{opacity:1;transform:scale(1) rotate(10deg)}35%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}65%{transform:rotate(-6deg)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes saper-hw-wave{0%,100%{transform:rotate(0)}15%,55%{transform:rotate(-14deg)}35%,75%{transform:rotate(14deg)}}
+@keyframes saper-hw-burst{0%,55%{transform:scale(.3);opacity:0}70%{opacity:.8}100%{transform:scale(1.45);opacity:0}}
+@keyframes saper-hw-sparkle{0%,20%{opacity:0;transform:scale(.3) translateY(10px)}55%{opacity:1;transform:scale(1.2) translateY(-8px)}100%{opacity:.7;transform:scale(.85) translateY(-14px)}}
+@media(max-width:600px){.hw-dialog.hw-game-play[data-kind="saper"]{padding:10px;gap:8px}.hw-dialog.hw-game-play[data-kind="saper"]>header{flex-wrap:wrap;gap:8px}.hw-dialog.hw-game-play[data-kind="saper"]>header img{width:36px;height:36px}.hw-dialog.hw-game-play[data-kind="saper"]>header h2{font-size:24px}.hw-dialog.hw-game-play[data-kind="saper"]>header button{padding:7px 9px;font-size:13px}.saper-hw-player{padding:6px 10px;font-size:14px;min-width:100px}.saper-hw-board{gap:5px}.hw-dialog .saper-hw-board .saper-hw-tile{border-radius:8px;font-size:22px}.saper-hw-board .saper-hw-bomb,.saper-hw-board .saper-hw-cat{width:min(100%,32px);height:32px}.hw-dialog dialog.saper-hw-question{padding:20px}}
+@media(max-height:650px){.saper-hw-art.cat,.saper-hw-art .saper-hw-cat{width:160px;height:160px}.saper-hw-art{margin:0 auto}.hw-dialog dialog.saper-hw-question{gap:8px;padding:16px}}
+@media(prefers-reduced-motion:reduce){.saper-hw-reveal,.saper-hw-reveal .saper-hw-clover,.saper-hw-burst,.saper-hw-sparkles>span{animation:none}.saper-hw-sparkles>span{opacity:.7}}
