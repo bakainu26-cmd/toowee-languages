@@ -3,7 +3,7 @@ begin;
 create table if not exists public.toowee_homework(
  id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users(id) on delete cascade,
  code text not null unique default replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-',''),
- title text not null check(length(title) between 1 and 200), kind text not null check(kind in('quiz','write')),
+ title text not null check(length(title) between 1 and 200), kind text not null check(kind in('quiz','write','saper')),
  lang text not null check(lang in('English','Japanese','Spanish')), target_lang text not null default 'Polish',
  questions jsonb not null, source_kind text not null check(source_kind in('vocabulary','exercise')),
  goal text not null check(goal in('game','time','questions','correct')), goal_value integer not null check(goal_value between 1 and 3600),
@@ -31,12 +31,20 @@ alter table public.toowee_homework_attempts enable row level security;
 alter table public.toowee_homework_answers enable row level security;
 revoke all on public.toowee_homework,public.toowee_homework_attempts,public.toowee_homework_answers from public,anon,authenticated;
 
+alter table public.toowee_homework drop constraint if exists toowee_homework_kind_check;
+alter table public.toowee_homework add constraint toowee_homework_kind_check check(kind in('quiz','write','saper'));
+alter table public.toowee_homework add column if not exists saper_tiles integer not null default 20;
+alter table public.toowee_homework add column if not exists saper_bombs integer not null default 5;
+alter table public.toowee_homework_attempts add column if not exists saper_bomb_tiles integer[] not null default '{}';
+alter table public.toowee_homework_attempts add column if not exists saper_student_tiles integer[] not null default '{}';
+alter table public.toowee_homework_attempts add column if not exists saper_computer_tiles integer[] not null default '{}';
+
 create or replace function public.toowee_homework_rpc(p_action text,p_data jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $hw$
 declare
  who uuid:=auth.uid(); h public.toowee_homework%rowtype; a public.toowee_homework_attempts%rowtype;
  sid uuid; source_ids uuid[]; words jsonb; q jsonb; item jsonb; options jsonb; answer_text text; guest text; hash text; nick text;
- idx integer; n integer; amount integer; passed boolean; teacher boolean; own boolean; t timestamptz:=clock_timestamp();
+ idx integer; n integer; board_count integer; bomb_count integer; selected_tile integer; computer_tile integer; amount integer; passed boolean; teacher boolean; own boolean; t timestamptz:=clock_timestamp();
  report jsonb; failures jsonb; fid uuid; recipient uuid; page_no integer:=greatest(0,least(10000,coalesce((p_data->>'page')::integer,0)));
 begin
  teacher:=who is not null and exists(select 1 from public.toowee_accounts where id=who and role in('teacher','admin'));
@@ -45,7 +53,7 @@ begin
   select * into h from public.toowee_homework where id=(p_data->>'id')::uuid;
   if found then if h.owner_id<>who then raise exception 'Brak dostępu.';end if;return jsonb_build_object('id',h.id,'code',h.code);end if;
   if (select count(*) from public.toowee_homework where owner_id=who and created_at>t-interval '1 day')>=100 then raise exception 'Osiągnięto dzienny limit 100 prac domowych.';end if;
-  if coalesce(p_data->>'kind','') not in('quiz','write') then raise exception 'Wybierz quiz albo wpisywanie odpowiedzi.';end if;
+  if coalesce(p_data->>'kind','') not in('quiz','write','saper') then raise exception 'Wybierz grę obsługującą Homework.';end if;
   if coalesce(p_data->>'lang','') not in('English','Japanese','Spanish') then raise exception 'Wybierz język.';end if;
   if length(btrim(coalesce(p_data->>'title',''))) not between 1 and 200 then raise exception 'Wpisz tytuł (do 200 znaków).';end if;
   if coalesce(p_data->>'goal','') not in('game','time','questions','correct') then raise exception 'Wybierz warunek ukończenia.';end if;
@@ -79,10 +87,14 @@ begin
    end loop;
    words:=report;
   end if;
-  if p_data->>'goal'='game' then amount:=jsonb_array_length(words);end if;
-  insert into public.toowee_homework(id,owner_id,title,kind,lang,target_lang,questions,source_kind,goal,goal_value,deadline)
+  if p_data->>'kind'='saper' then
+   board_count:=(p_data->>'saper_tiles')::integer; bomb_count:=(p_data->>'saper_bombs')::integer;
+   if board_count is null or board_count not between 5 and 100 or bomb_count is null or bomb_count not between 1 and board_count or p_data->>'goal'<>'game' then raise exception 'Wybierz 5–100 pól i od 1 bomby do liczby pól.';end if;
+   amount:=(board_count+1)/2;
+  elsif p_data->>'goal'='game' then amount:=jsonb_array_length(words);end if;
+  insert into public.toowee_homework(id,owner_id,title,kind,lang,target_lang,questions,source_kind,goal,goal_value,deadline,saper_tiles,saper_bombs)
    values((p_data->>'id')::uuid,who,btrim(p_data->>'title'),p_data->>'kind',p_data->>'lang',left(coalesce(p_data->>'target_lang','Polish'),30),words,
-   case when source_ids is null then 'vocabulary' else 'exercise' end,p_data->>'goal',amount,nullif(p_data->>'deadline','')::timestamptz) returning * into h;
+   case when source_ids is null then 'vocabulary' else 'exercise' end,p_data->>'goal',amount,nullif(p_data->>'deadline','')::timestamptz,coalesce(board_count,20),coalesce(bomb_count,5)) returning * into h;
   return jsonb_build_object('id',h.id,'code',h.code);
  end if;
  if p_action='list' then
@@ -122,7 +134,7 @@ begin
   if not coalesce(own,false) and (who is null or h.owner_id<>who) then raise exception 'Brak dostępu do wyników.';end if;
   select coalesce(jsonb_agg(jsonb_build_object('prompt',h.questions->r.question_index->>'prompt','answer',h.questions->r.question_index->>'answer','response',r.response,'correct',r.correct,'sequence',r.sequence,'answered_at',r.answered_at) order by r.sequence),'[]') into report from public.toowee_homework_answers r where r.attempt_id=a.id;
   select coalesce(jsonb_agg(x.q),'[]') into failures from(select distinct h.questions->r.question_index q from public.toowee_homework_answers r where r.attempt_id=a.id and not r.correct)x;
-  if p_action='report' then return jsonb_build_object('title',h.title,'nickname',a.nickname,'kind',h.kind,'source_kind',h.source_kind,'position',a.position,'correct',a.correct,'active_seconds',a.active_seconds,'finished_at',a.finished_at,'answers',report,'difficult',failures,'review_folder',a.review_folder);end if;
+  if p_action='report' then return jsonb_build_object('title',h.title,'nickname',a.nickname,'kind',h.kind,'source_kind',h.source_kind,'position',a.position,'correct',a.correct,'active_seconds',a.active_seconds,'finished_at',a.finished_at,'answers',report,'difficult',failures,'review_folder',a.review_folder,'student_bombs',cardinality(array(select unnest(a.saper_student_tiles) intersect select unnest(a.saper_bomb_tiles))),'computer_bombs',cardinality(array(select unnest(a.saper_computer_tiles) intersect select unnest(a.saper_bomb_tiles))));end if;
   if who is null then raise exception 'Zaloguj się, aby zapisać listę trudnych słówek.';end if;
   if h.source_kind<>'vocabulary' then raise exception 'To zestaw zadań — trudne pytania są w podsumowaniu.';end if;
   if jsonb_array_length(failures)=0 then raise exception 'Brak błędnych odpowiedzi w tym podejściu.';end if;
@@ -145,8 +157,8 @@ begin
   if (select count(*) from public.toowee_homework_attempts where homework_id=h.id and started_at>t-interval '1 hour' and (user_id=who or user_id is null and guest_hash=hash))>=50 then raise exception 'Za dużo nowych podejść. Wróć do rozpoczętego zadania.';end if;
   select * into a from public.toowee_homework_attempts where homework_id=h.id and finished_at is null and (user_id=who or user_id is null and guest_hash=hash) order by started_at desc limit 1 for update;
   if not found then
-   insert into public.toowee_homework_attempts(homework_id,user_id,guest_hash,nickname,sequence)
-    values(h.id,who,hash,nick,array(select i from generate_series(0,jsonb_array_length(h.questions)-1)i order by random())) returning * into a;
+   insert into public.toowee_homework_attempts(homework_id,user_id,guest_hash,nickname,sequence,saper_bomb_tiles)
+    values(h.id,who,hash,nick,array(select i from generate_series(0,jsonb_array_length(h.questions)-1)i order by random()),case when h.kind='saper' then array(select i from generate_series(0,h.saper_tiles-1)i order by random() limit h.saper_bombs) else '{}'::integer[] end) returning * into a;
   end if;
  else
   select * into a from public.toowee_homework_attempts where id=(p_data->>'attempt_id')::uuid and homework_id=h.id for update;
@@ -167,6 +179,13 @@ begin
     answer_text:=a.options->>n;
    else answer_text:=p_data->>'text';end if;
    if length(coalesce(answer_text,'')) not between 1 and 2000 then raise exception 'Wpisz odpowiedź (do 2000 znaków).';end if;
+   if h.kind='saper' then
+    selected_tile:=(p_data->>'tile')::integer;
+    if selected_tile is null or selected_tile not between 0 and h.saper_tiles-1 or selected_tile=any(a.saper_student_tiles||a.saper_computer_tiles) then raise exception 'Wybierz dostępne pole.';end if;
+    a.saper_student_tiles:=array_append(a.saper_student_tiles,selected_tile);
+    select i into computer_tile from generate_series(0,h.saper_tiles-1)i where not (i=any(a.saper_student_tiles||a.saper_computer_tiles)) order by random() limit 1;
+    if computer_tile is not null then a.saper_computer_tiles:=array_append(a.saper_computer_tiles,computer_tile);end if;
+   end if;
    passed:=public.toowee_answer_equal(answer_text,q->>'answer');
    insert into public.toowee_homework_answers(attempt_id,sequence,question_index,response,correct) values(a.id,a.position,idx,answer_text,passed);
    a.position:=a.position+1;a.correct:=a.correct+case when passed then 1 else 0 end;a.options:='[]';
@@ -177,11 +196,13 @@ begin
  if h.kind='quiz' and jsonb_array_length(a.options)=0 and a.finished_at is null then
   select jsonb_agg(value order by random()) into a.options from(select to_jsonb(q->>'answer') value union all select value from jsonb_array_elements(q->'wrong'))x;
  end if;
- update public.toowee_homework_attempts set position=a.position,correct=a.correct,active_seconds=a.active_seconds,options=a.options,pulse_at=a.pulse_at,finished_at=a.finished_at,updated_at=t where id=a.id;
+ update public.toowee_homework_attempts set position=a.position,correct=a.correct,active_seconds=a.active_seconds,options=a.options,pulse_at=a.pulse_at,finished_at=a.finished_at,updated_at=t,saper_student_tiles=a.saper_student_tiles,saper_computer_tiles=a.saper_computer_tiles where id=a.id;
  return jsonb_build_object('id',a.id,'nickname',a.nickname,'title',h.title,'position',a.position,'correct',a.correct,'active_seconds',a.active_seconds,'finished_at',a.finished_at,'goal',h.goal,'goal_value',h.goal_value,'deadline',h.deadline,
- 'question',case when a.finished_at is null then jsonb_build_object('prompt',q->>'prompt','format',h.kind,'options',a.options) end,
+ 'kind',h.kind,'saper',case when h.kind='saper' then jsonb_build_object('count',h.saper_tiles,'student_bombs',cardinality(array(select unnest(a.saper_student_tiles) intersect select unnest(a.saper_bomb_tiles))),'computer_bombs',cardinality(array(select unnest(a.saper_computer_tiles) intersect select unnest(a.saper_bomb_tiles))),'student_tiles',a.saper_student_tiles,'computer_tiles',a.saper_computer_tiles,'revealed_bombs',array(select unnest(a.saper_student_tiles||a.saper_computer_tiles) intersect select unnest(a.saper_bomb_tiles))) end,
+ 'question',case when a.finished_at is null then jsonb_build_object('prompt',q->>'prompt','format',case when h.kind='saper' then 'write' else h.kind end,'options',a.options) end,
  'feedback',(select jsonb_build_object('correct',r.correct,'response',r.response,'solution',h.questions->r.question_index->>'answer') from public.toowee_homework_answers r where r.attempt_id=a.id order by r.sequence desc limit 1));
 end $hw$;
 revoke all on function public.toowee_homework_rpc(text,jsonb) from public;
 grant execute on function public.toowee_homework_rpc(text,jsonb) to anon,authenticated;
 commit;
+
