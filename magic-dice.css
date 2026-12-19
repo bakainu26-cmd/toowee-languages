@@ -215,3 +215,44 @@ body[data-magic-player] main.tw-game-ui > #magicDiceGame{width:100%;max-width:no
     grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
   }
 }
+
+/* One square grid across Classroom, Online, Homework and results.
+   The grid tracks, not the content of its cells, define the geometry. */
+body #magicDiceGame .magic-layout{min-width:0;min-height:0;align-items:center}
+body #magicDiceGame .magic-layout>div{min-width:0;min-height:0;max-height:none;overflow:visible}
+body #magicDiceGame .magic-layout>div:first-child{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:none}
+body #magicDiceGame .magic-board,
+body #magicDiceGame.magic-classroom-mode .magic-board,
+body #magicDiceGame.magic-finished .magic-board,
+body[data-magic-player] #magicDiceGame:not(.magic-finished) .magic-board{
+ box-sizing:border-box;display:grid;grid-template-columns:repeat(var(--dice-size),minmax(0,1fr));grid-template-rows:repeat(var(--dice-size),minmax(0,1fr));
+ width:min(100%,520px, max(240px,calc(100dvh - 220px)))!important;max-width:100%;height:auto!important;max-height:none!important;
+ aspect-ratio:1/1;flex:0 0 auto;gap:clamp(5px,.65vw,10px)!important;padding:clamp(7px,.8vw,12px)!important;margin:0 auto!important;align-content:stretch;justify-content:stretch;
+}
+body #magicDiceGame .magic-board>.magic-cell,.magic-report-board>.magic-cell{
+ box-sizing:border-box;display:grid;position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ aspect-ratio:auto!important;margin:0!important;padding:0!important;align-self:stretch;justify-self:stretch;overflow:hidden;
+}
+body #magicDiceGame .magic-board>.magic-cell>.magic-rule-face,.magic-report-board>.magic-cell>.magic-rule-face{
+ position:absolute;inset:10%;width:80%!important;height:80%!important;min-width:0;min-height:0;margin:0!important;box-sizing:border-box;aspect-ratio:1;
+}
+body #magicDiceGame .magic-private{position:static!important;max-width:100%;margin:0 auto!important;flex:none}
+.magic-report-board{box-sizing:border-box;grid-template-columns:repeat(var(--dice-size),minmax(0,1fr));grid-template-rows:repeat(var(--dice-size),minmax(0,1fr));max-height:none!important;aspect-ratio:1}
+body #magicDiceGame.magic-homework-mode{margin:0 auto!important;width:100%;max-width:1240px;box-sizing:border-box;overflow:visible;height:auto;max-height:none;flex:none}
+body #magicDiceGame.magic-homework-mode .magic-heading h3,body #magicDiceGame.magic-homework-mode .magic-eyebrow,body #magicDiceGame.magic-homework-mode .magic-help-button{display:none}
+body #magicDiceGame.magic-homework-mode .magic-heading{margin:0 0 12px}
+.hw-game-play[data-kind=dice] .hw-player-body{display:block;width:100%;min-width:0;box-sizing:border-box;overflow:visible}
+.hw-game-play[data-kind=dice] .hw-dice-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px auto}
+.hw-report .magic-report-board{max-width:440px;margin:14px auto}
+@media(min-width:701px){
+ .activity-focus #games.activity-playing[data-activity-kind=dice]:has(#magicDiceGame:not([hidden])){overflow:auto!important}
+ .activity-focus #games.activity-playing[data-activity-kind=dice] #magicDiceGame{overflow:visible!important;max-height:none!important;height:auto!important;flex:none!important}
+ body[data-magic-player=true]:has(.magic-finished){overflow:auto;height:auto}
+ body[data-magic-player=true]:has(.magic-finished)>main{height:auto;min-height:100dvh}
+}
+@media(max-width:700px){
+ body #magicDiceGame .magic-layout,body #magicDiceGame.magic-classroom-mode .magic-layout,body #magicDiceGame.magic-finished .magic-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ body #magicDiceGame .magic-board,body #magicDiceGame.magic-classroom-mode .magic-board,body #magicDiceGame.magic-finished .magic-board{width:min(100%,420px)!important}
+ body #magicDiceGame .magic-turn{width:100%;max-height:none;overflow:visible}
+}
