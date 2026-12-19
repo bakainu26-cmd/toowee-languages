@@ -9,6 +9,7 @@ on:
       - 'activity-focus.*'
       - 'sophie-live.*'
       - 'collections.*'
+      - 'tests/collections-viewport.test.cjs'
       - 'magic-dice*'
       - 'swords-bombs-hearts*'
       - 'online-lobby.*'
@@ -58,7 +59,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Shared viewport geometry and screenshots
-        run: node tests/game-ui-viewport.test.cjs && node tests/sophie-cats-viewport.test.cjs && node tests/saper-viewport.test.cjs
+        run: node tests/game-ui-viewport.test.cjs && node tests/sophie-cats-viewport.test.cjs && node tests/saper-viewport.test.cjs && node tests/collections-viewport.test.cjs
       - name: Clear game setup at desktop and mobile sizes
         run: node tests/clear-game-setup-viewport.test.cjs
       - name: Vocabulary editor columns and nested scroll lock
