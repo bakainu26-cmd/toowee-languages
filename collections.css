@@ -215,3 +215,17 @@ body.collections-open{overflow:hidden}.collections-dialog{width:min(1380px,96vw)
  #collectionsDialog[data-view=game] .collection-answer{font-size:11px!important;min-height:26px;padding:4px!important}
  #collectionsDialog[data-view=game] .collection-quiz-progress{font-size:10px!important}
 }
+
+/* Invite controls share the existing room/round line once play has started. */
+#collectionsDialog[data-view=game] .collection-toolbar>.collection-share-slot{flex:0 1 190px}
+#collectionsDialog[data-view=game] .collection-toolbar .collection-share{gap:4px}
+#collectionsDialog[data-view=game] .collection-toolbar .collection-share input{flex:1 1 80px;width:80px;height:24px;padding:2px 4px!important}
+#collectionsDialog[data-view=game] .collection-toolbar .collection-share button{padding:3px 6px!important;font-size:11px;min-height:24px;white-space:nowrap}
+#collectionsDialog[data-view=game] #collectionsContent{grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"toolbar" "ranking" "turn" "arena"}
+@media(max-width:760px){
+ #collectionsDialog[data-view=game] .collection-layout[data-phase=draw],
+ #collectionsDialog[data-view=game] .collection-layout[data-phase=place],
+ #collectionsDialog[data-view=game] .collection-layout[data-phase=time_decision]{grid-template-rows:minmax(0,1fr) minmax(175px,35%)}
+ #collectionsDialog[data-view=game] .collection-toolbar{flex-wrap:wrap}
+ #collectionsDialog[data-view=game] .collection-toolbar>.collection-share-slot{flex:0 1 140px}
+}
