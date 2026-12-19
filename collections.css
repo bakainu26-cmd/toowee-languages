@@ -92,3 +92,126 @@ body.collections-open{overflow:hidden}.collections-dialog{width:min(1380px,96vw)
 #collectionsDialog[data-dialog-layout=viewport] .collection-feedback-slot .collection-feedback{max-height:none;height:auto;font-size:13px;padding:8px;line-height:1.3}
 #collectionsDialog[data-dialog-layout=viewport] .collection-feedback strong{font-size:16px}
 @media(max-width:600px){#collectionsDialog[data-dialog-layout=viewport][open]{padding:6px 8px}#collectionsDialog[data-dialog-layout=viewport] .collections-header h2{font-size:17px}#collectionsDialog[data-dialog-layout=viewport] .collections-header>button{padding:8px;font-size:12px}#collectionsDialog[data-dialog-layout=viewport] .collection-game-icon{width:36px;height:36px}}
+
+/* Active rounds occupy a complete, unscaled viewport. Only results/history use
+   the document-style scrolling layout. Give the board the remaining height. */
+#collectionsDialog[data-view=game][open]{
+ position:fixed!important;inset:0!important;width:100dvw!important;max-width:100dvw!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ margin:0!important;padding:8px clamp(8px,1.3vw,20px)!important;
+ border:0!important;border-radius:0!important;transform:none!important;zoom:1!important;
+ display:flex!important;flex-direction:column;justify-content:flex-start!important;gap:4px;overflow:hidden!important;
+}
+#collectionsDialog[data-view=game][open]>.tw-dialog-x{display:none!important}
+#collectionsDialog[data-view=game][open]>.collections-header{
+ height:auto!important;min-height:0!important;flex:none;gap:8px;padding:0 0 6px!important;margin:0!important;align-items:center;
+}
+#collectionsDialog[data-view=game] .collections-header small{display:none}
+#collectionsDialog[data-view=game] .collection-game-icon{width:44px;height:44px}
+#collectionsDialog[data-view=game] .collections-header h2{font-size:clamp(19px,2vw,27px);line-height:1.15}
+#collectionsDialog[data-view=game] .collections-header .tw-game-controls{gap:7px;flex-wrap:nowrap}
+#collectionsDialog[data-view=game] .collections-header .tw-game-controls>button{min-height:34px;padding:7px 12px;font-size:13px;white-space:nowrap}
+#collectionsDialog[data-view=game][open] #collectionsStatus{
+ height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:3px 6px!important;font-size:12px;line-height:1.25;overflow-wrap:anywhere;overflow:visible;
+}
+#collectionsDialog[data-view=game][open] #collectionsStatus:empty{display:none!important}
+#collectionsDialog[data-view=game] #collectionsContent{
+ box-sizing:border-box;flex:1 1 0;min-height:0!important;min-width:0;width:100%;
+ padding:0!important;margin:0!important;display:grid!important;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);
+ grid-template-areas:"toolbar" "invite" "ranking" "turn" "arena";
+ align-content:stretch;align-items:stretch;gap:4px;overflow:hidden!important;scrollbar-gutter:auto;
+}
+#collectionsDialog[data-view=game] .collection-toolbar{grid-area:toolbar;min-height:24px;padding:0 4px;line-height:1.15;font-size:clamp(11px,1.2vw,15px)}
+#collectionsDialog[data-view=game] .collection-toolbar strong{font-size:inherit}
+#collectionsDialog[data-view=game] .collection-share-slot{grid-area:invite;min-height:0}
+#collectionsDialog[data-view=game] .collection-share-slot:empty{display:none}
+#collectionsDialog[data-view=game] .collection-share{height:auto;min-height:0}
+#collectionsDialog[data-view=game] .collection-share input{height:28px}
+#collectionsDialog[data-view=game] .collection-ranking{grid-area:ranking;padding:1px 3px;gap:5px;flex-wrap:wrap;overflow:visible}
+#collectionsDialog[data-view=game] .collection-ranking button{padding:3px 9px!important;min-height:24px;line-height:1.2;font-size:12px}
+#collectionsDialog[data-view=game] .collection-ranking select{padding:3px 8px;max-width:100%;font-size:12px}
+#collectionsDialog[data-view=game] .collection-turn{grid-area:turn;min-height:25px;padding:5px 9px;margin:0;line-height:1.2;font-size:12px;overflow:visible}
+#collectionsDialog[data-view=game] .collection-layout{grid-area:arena;min-height:0;min-width:0;gap:10px;grid-template-columns:minmax(0,1fr) minmax(240px,27%);grid-template-rows:minmax(0,1fr)}
+#collectionsDialog[data-view=game] .collection-main.collection-spatial{
+ grid-template-columns:minmax(0,1fr) minmax(135px,23%);
+ grid-template-rows:auto auto auto minmax(0,1fr) auto;
+ grid-template-areas:"goal-label goal-label" "goals goals" "board-label basket-label" "room baskets" "stash stash";
+ align-content:stretch;align-items:stretch;gap:5px;overflow:hidden;scrollbar-gutter:auto;
+}
+#collectionsDialog[data-view=game] .collection-goals-label{grid-area:goal-label}
+#collectionsDialog[data-view=game] .collection-baskets-label{grid-area:basket-label}
+#collectionsDialog[data-view=game] .collection-board-label{grid-area:board-label}
+#collectionsDialog[data-view=game] .collection-spatial>h3{margin:0;line-height:1.15;font-size:clamp(11px,1.2vw,15px)}
+#collectionsDialog[data-view=game] .collection-spatial>.collection-goals{grid-area:goals;gap:5px;height:auto;min-height:0;align-items:stretch}
+#collectionsDialog[data-view=game] .collection-goals .collection-card{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;
+ align-items:center;gap:3px;padding:5px 7px!important;height:auto;min-height:0;overflow:visible;border-radius:11px;
+}
+#collectionsDialog[data-view=game] .collection-goals .collection-card h4{grid-row:1;grid-column:1;font-size:clamp(11px,1.05vw,15px);line-height:1.15;margin:0;max-width:none;overflow-wrap:anywhere}
+#collectionsDialog[data-view=game] .collection-goals .collection-points{position:static;grid-row:1;grid-column:2;white-space:nowrap;padding:2px 5px}
+#collectionsDialog[data-view=game] .collection-goal-icons{grid-column:1/-1;flex-wrap:wrap;gap:2px}
+#collectionsDialog[data-view=game] .collection-goal-icons .collection-toy{font-size:clamp(15px,1.7vw,23px)}
+#collectionsDialog[data-view=game] .collection-goals .collection-card p{grid-column:1/-1;font-size:clamp(9px,.85vw,12px);line-height:1.1;margin:0}
+#collectionsDialog[data-view=game] .collection-spatial>.collection-baskets{
+ grid-area:baskets;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,minmax(0,1fr));height:100%;gap:5px;
+}
+#collectionsDialog[data-view=game] .collection-basket{
+ min-height:0;height:100%;padding:3px 4px;gap:2px;align-content:center;overflow:hidden;border-radius:11px;
+}
+#collectionsDialog[data-view=game] .collection-basket small{font-size:clamp(9px,.9vw,12px);line-height:1.1}
+#collectionsDialog[data-view=game] .collection-basket-toy{font-size:clamp(12px,1.2vw,16px)!important;line-height:1.15;padding:2px 4px!important;margin:0!important;min-height:0!important;min-width:0}
+#collectionsDialog[data-view=game] .collection-playroom{grid-area:room;min-height:0!important;height:100%;padding:6px;gap:10px;align-items:center;justify-content:center;overflow:hidden}
+#collectionsDialog[data-view=game] .collection-board-grid{
+ display:grid;flex:0 0 auto;aspect-ratio:1;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));
+ min-width:0;min-height:0;max-width:100%;max-height:100%;padding:clamp(4px,.6vw,9px);gap:clamp(3px,.5vw,7px);
+}
+#collectionsDialog[data-view=game] .collection-board-cell{width:100%;height:100%;margin:0!important;max-height:none;min-height:0;aspect-ratio:auto;display:grid;place-items:center;overflow:hidden}
+#collectionsDialog[data-view=game] .collection-cat-corner{width:clamp(52px,7vw,108px);align-self:flex-end}
+#collectionsDialog[data-view=game] .collection-cat-corner img{width:100%;height:auto;object-fit:contain}
+#collectionsDialog[data-view=game] .collection-stash{grid-area:stash;min-height:34px;height:auto;gap:5px;padding:4px 8px;flex-wrap:wrap;overflow:visible}
+#collectionsDialog[data-view=game] .collection-stash-choice{font-size:clamp(14px,1.5vw,20px)!important;padding:3px 5px!important}
+#collectionsDialog[data-view=game] .collection-side{display:flex;flex-direction:column;gap:6px;padding:clamp(7px,1vw,14px);overflow:hidden}
+#collectionsDialog[data-view=game] .collection-side-body{flex:1 1 0;min-height:0;gap:6px;scrollbar-gutter:auto}
+#collectionsDialog[data-view=game] .collection-side-body h3{font-size:clamp(16px,1.8vw,25px)}
+#collectionsDialog[data-view=game] .collection-side-body>p{font-size:clamp(11px,1.15vw,15px);line-height:1.25}
+#collectionsDialog[data-view=game] .collection-answers{gap:6px}
+#collectionsDialog[data-view=game] .collection-answer{font-size:clamp(12px,1.25vw,17px)!important;min-height:36px;padding:clamp(6px,1vh,12px)!important;line-height:1.25;white-space:normal}
+#collectionsDialog[data-view=game] .collection-feedback-slot{flex:0 0 auto;height:auto;max-height:24%;min-height:0;overflow:auto;padding:5px 0 0}
+#collectionsDialog[data-view=game] .collection-feedback-slot:empty{display:none}
+#collectionsDialog[data-view=game] .collection-side-body>.collection-primary{min-height:34px;font-size:13px;padding:7px!important}
+@media(max-width:1100px){#collectionsDialog[data-view=game] .collection-cat-corner{display:none}}
+@media(max-height:650px) and (min-width:761px){
+ #collectionsDialog[data-view=game] .collection-game-icon{width:36px;height:36px}
+ #collectionsDialog[data-view=game] .collection-goals .collection-card p{font-size:10px}
+ #collectionsDialog[data-view=game] .collection-side-body{gap:4px}
+ #collectionsDialog[data-view=game] .collection-answer{min-height:30px;padding:6px!important}
+}
+@media(max-width:760px){
+ #collectionsDialog[data-view=game][open]{padding:5px 7px!important;gap:3px}
+ #collectionsDialog[data-view=game] .collections-header h2{font-size:15px;gap:4px}
+ #collectionsDialog[data-view=game] .collection-game-icon{width:32px;height:32px}
+ #collectionsDialog[data-view=game] .collections-header .tw-game-controls>button{font-size:11px;min-height:28px;padding:5px 7px}
+ #collectionsDialog[data-view=game] .collection-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(125px,29%);gap:5px}
+ #collectionsDialog[data-view=game] .collection-main.collection-spatial{
+  grid-template-columns:minmax(0,1fr) minmax(102px,32%);
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:3px;
+ }
+ #collectionsDialog[data-view=game] .collection-goals .collection-card{padding:3px 4px!important;gap:2px}
+ #collectionsDialog[data-view=game] .collection-goals .collection-card h4{font-size:10px}
+ #collectionsDialog[data-view=game] .collection-goal-icons .collection-toy{font-size:14px}
+ #collectionsDialog[data-view=game] .collection-goals .collection-card p{font-size:9px}
+ #collectionsDialog[data-view=game] .collection-points{font-size:9px;padding:2px}
+ #collectionsDialog[data-view=game] .collection-basket{padding:2px;gap:1px}
+ #collectionsDialog[data-view=game] .collection-basket-toy{font-size:11px!important;padding:2px!important}
+ #collectionsDialog[data-view=game] .collection-stash{min-height:29px;padding:3px 5px;gap:3px}
+ #collectionsDialog[data-view=game] .collection-stash-choice{font-size:13px!important;padding:2px 4px!important}
+ #collectionsDialog[data-view=game] .collection-side{padding:6px;gap:3px}
+ #collectionsDialog[data-view=game] .collection-side-body{gap:3px}
+ #collectionsDialog[data-view=game] .collection-side-body h3{font-size:15px}
+ #collectionsDialog[data-view=game] .collection-side-body small{font-size:10px}
+ #collectionsDialog[data-view=game] .collection-answers{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #collectionsDialog[data-view=game] .collection-answer{font-size:11px!important;min-height:26px;padding:4px!important}
+ #collectionsDialog[data-view=game] .collection-quiz-progress{font-size:10px!important}
+}
