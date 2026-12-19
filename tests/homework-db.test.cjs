@@ -19,4 +19,29 @@ const timed=await rpc('create',{...base,id:randomUUID(),goal:'time',goal_value:6
 await as(teacher);const correct=await rpc('create',{...base,id:randomUUID(),kind:'quiz',goal:'correct',goal_value:1});await as(null);let ca=await rpc('start',{code:correct.code,guest_token:guest,nickname:'B'});const solution=(await db.query('select h.questions->a.sequence[1]->>\'answer\' answer from toowee_homework h join toowee_homework_attempts a on a.homework_id=h.id where a.id=$1',[ca.id])).rows[0].answer;
 ca=await rpc('answer',{code:correct.code,guest_token:guest,attempt_id:ca.id,position:0,choice:ca.question.options.indexOf(solution)});assert(ca.finished_at);assert.equal(ca.correct,1);
 await db.query("update toowee_homework set deadline=now()-interval '1 second' where id=$1",[h.id]);await assert.rejects(()=>rpc('state',{code:h.code,guest_token:guest,attempt_id:again.id}),/wygasł/);await assert.rejects(()=>rpc('start',data),/wygasł/);await as(student);assert((await rpc('report',{attempt_id:a.id})).answers.length>0,'own history survives expiry');
+await as(teacher);
+const sap=await rpc('create',{...base,id:randomUUID(),kind:'saper',goal:'game',goal_value:1,saper_tiles:5,saper_bombs:2});
+await assert.rejects(()=>rpc('create',{...base,id:randomUUID(),kind:'saper',goal:'game',goal_value:1,saper_tiles:5,saper_bombs:6}));
+await as(null);
+const sd={code:sap.code,guest_token:guest,nickname:'Saper test'};
+let sa=await rpc('start',sd);
+assert.deepEqual(sa.saper.revealed_bombs,[]);
+assert.equal(sa.question.format,'write');
+for(let i=0;i<3;i++){
+ const tile=Array.from({length:5},(_,k)=>k).find(k=>!sa.saper.student_tiles.includes(k)&&!sa.saper.computer_tiles.includes(k));
+ const ad={...sd,attempt_id:sa.id,position:i,tile,text:'incorrect'};
+ sa=await rpc('answer',ad);
+ assert.equal(sa.position,i+1);
+ assert.deepEqual((await rpc('answer',ad)).saper,sa.saper);
+ if(i<2)assert.deepEqual((await rpc('start',sd)).saper,sa.saper);
+}
+assert(sa.finished_at);
+assert.equal(sa.saper.student_tiles.length,3);
+assert.equal(sa.saper.computer_tiles.length,2);
+assert.equal(new Set([...sa.saper.student_tiles,...sa.saper.computer_tiles]).size,5);
+assert.equal(sa.saper.student_bombs+sa.saper.computer_bombs,2);
+const sapReport=await rpc('report',{attempt_id:sa.id,guest_token:guest});
+assert.equal(sapReport.student_bombs+sapReport.computer_bombs,2);
+await assert.rejects(()=>rpc('report',{attempt_id:sa.id,guest_token:'b'.repeat(64)}));
 await db.exec('set role anon');await assert.rejects(()=>db.query('select * from toowee_homework'));await db.exec('reset role');await db.close();console.log('PASS homework snapshots, owner/guest isolation, resume, all attempts, idempotent answer, timer cap, correct goal, expiry and student review lists');})().catch(e=>{console.error(e);process.exit(1)});
+
