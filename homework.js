@@ -156,20 +156,20 @@
   const initial=d.pending?.stats||config.stats||{};
   function complete(){if(d.closed||actions.childElementCount)return;playing=false;actions.append(n('strong','Homework ukończone!'),button('Zobacz wyniki i błędy',()=>report(d.id,d.code,d.guest)),button('Zagraj ponownie',async()=>{stopDice();state=null;await startAttempt();}));}
   async function flush(){
-   if(d.closed||d.busy||!d.pending)return;d.busy=true;const pending=d.pending;
+   if(d.closed||d.expired||d.busy||!d.pending)return;d.busy=true;const pending=d.pending;
    try{const r=await rpc('dice_sync',{code:d.code,attempt_id:d.id,guest_token:d.guest,revision:pending.revision,stats:pending.stats});
     if(d.closed)return;d.sent=r.dice.revision;state=r;if(d.pending?.revision<=d.sent){d.pending=null;try{localStorage.removeItem(key);}catch{}}
     note.textContent='';if(r.finished_at){clearInterval(d.timer);complete();}
-   }catch(e){if(!d.closed)note.textContent=/wygasł/.test(e.message)?e.message:'Postęp na urządzeniu zapisany. Ponawiam połączenie…';}finally{d.busy=false;if(!d.closed&&d.pending&&d.pending.revision>pending.revision)void flush();}
+   }catch(e){if(!d.closed){if(/wygasł/.test(e.message)){d.expired=true;clearInterval(d.timer);playing=false;note.textContent=e.message;window.TooweeMagicDice.updateControls();}else note.textContent='Nie udało się połączyć. Ponawiam zapis…';}}finally{d.busy=false;if(!d.closed&&d.pending&&d.pending.revision>pending.revision)void flush();}
   }
   function progress(stats){
-   if(d.closed||attempt.finished_at)return;const signature=JSON.stringify(stats.resume);if(signature===d.last)return;d.last=signature;
+   if(d.closed||d.expired||attempt.finished_at)return;const signature=JSON.stringify(stats.resume);if(signature===d.last)return;d.last=signature;
    d.pending={revision:++d.revision,stats:JSON.parse(JSON.stringify(stats))};try{localStorage.setItem(key,JSON.stringify(d.pending));}catch{}
    if(stats.finished)note.textContent='Zapisywanie wyniku…';void flush();
   }
   if(initial.resume)d.last=JSON.stringify(initial.resume);
   const words=config.questions.map(q=>({id:q.id,word:q.prompt,translation:q.answer,reading:'',quiz_options:(q.wrong||[]).filter(v=>v!==q.answer)}));
-  window.TooweeMagicDice.start(words,{mount,isActive:()=>!d.closed&&player===current&&current.open===true,size:config.size,quota:config.quota,language:config.lang,direction:'toPolish',resume:initial.resume,onProgress:progress,onFinish:()=>void flush()});
+  window.TooweeMagicDice.start(words,{mount,isActive:()=>!d.closed&&!d.expired&&player===current&&current.open===true,size:config.size,quota:config.quota,language:config.lang,direction:'toPolish',resume:initial.resume,onProgress:progress,onFinish:()=>void flush()});
   if(attempt.finished_at)complete();else{d.timer=setInterval(flush,1500);void flush();}
  }
  function renderQuestion(){if(!player||!state)return;if(state.kind==='saper'){renderSaper();return;}if(state.kind==='dice'){renderDice();return;}const body=player.querySelector('.hw-player-body');body.replaceChildren();const progress=n('p',state.correct+' poprawnych · '+state.position+' odpowiedzi · '+state.active_seconds+' s aktywnej gry');progress.className='hw-game-progress';body.append(progress);if(state.finished_at){playing=false;clearInterval(timer);body.append(n('h3',player.dataset.onlinePractice==='true'?'Ćwiczenie ukończone!':'Homework ukończone!'),button('Zobacz błędy i trudne słówka',()=>report(state.id,playerCode,guest)),button('Zagraj ponownie',async()=>{state=null;waitingNext=false;await startAttempt();}));return;}
