@@ -30,7 +30,7 @@ const root=path.resolve(__dirname,'..');
       await page.mouse.move(0,0);await page.waitForTimeout(150);
       assert.deepEqual(await geometry(),initial,'no shift after placing toy '+i);
     }
-    await check();assert(await page.locator('.collection-board-tools').isVisible());assert(await page.getByRole('button',{name:'Zakończ turę',exact:true}).isVisible());}
+    await check();await page.locator('[data-board-cell="5"]').click();await page.waitForFunction(()=>document.querySelector('.collection-active-status')?.textContent.includes('Najpierw wybierz'));await page.mouse.move(0,0);assert.deepEqual(await geometry(),initial,'status message does not shift board');assert(await page.locator('.collection-board-tools').isVisible());assert(await page.getByRole('button',{name:'Zakończ turę',exact:true}).isVisible());}
   await page.close();
  }
  console.log('PASS Collections full viewport, large square board, compact baskets, goals and stash visible across pupil/host and mobile');
