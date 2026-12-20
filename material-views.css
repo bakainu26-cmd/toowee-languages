@@ -165,8 +165,9 @@ body[data-portal-mode=teacher] #teacherStudentList[data-pupil-view=list] .pupil-
 .tw-sort-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 12px;color:#614456;font:600 13px/1.35 system-ui,sans-serif}
 .tw-sort-bar[hidden],.tw-sort-bar button[hidden]{display:none!important}
 .tw-sort-bar>span{margin-right:4px}
-.tw-sort-bar button{display:inline-flex;align-items:center;gap:7px;margin:0;padding:5px 10px;min-height:32px;border:1px solid #d6bfd5;border-radius:999px;background:#fcf5ee;color:#57264e;font:inherit}
-.tw-sort-bar button[aria-pressed=true]{background:#684364;color:white;border-color:#684364}
+.tw-sort-bar button{display:inline-flex;align-items:center;gap:7px;margin:0;padding:5px 10px;min-height:32px;border:1px solid #d6bfd5;border-radius:999px;background:#f0e7f2!important;color:#57264e!important;font:inherit}
+.tw-sort-bar button:hover{background:#e8d9ed!important}
+.tw-sort-bar button[aria-pressed=true]{background:#dfcce8!important;color:#57264e!important;border-color:#a884ad}
 .tw-sort-bar button:focus-visible{outline:2px solid #684364;outline-offset:2px}
 .tw-sort-bar button>span{font-size:.75em}
 
