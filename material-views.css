@@ -178,3 +178,31 @@ body[data-portal-mode=teacher] #teacherStudentList[data-pupil-view=list] .pupil-
 .tw-sort-bar{justify-content:flex-end;flex-wrap:wrap}
 :is(.teacher-pupil-actions,#vocabularyViewControls,.exercise-view-controls)>.tw-sort-bar{margin:0;gap:4px}
 :is(#vocabularyViewControls,.exercise-view-controls):has(>.tw-sort-bar){display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+
+/* Keep the menu in the title row and the language on the line beneath it. */
+.tw-material-heading:has(>.tw-language-badges):has(>.material-actions){
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;
+ gap:4px 12px;
+ overflow-wrap:anywhere;
+}
+.tw-material-heading:has(>.tw-language-badges)>.tw-language-badges{
+ grid-area:2/1;
+ margin:0;
+}
+.tw-material-heading:has(>.tw-language-badges)>.material-actions{
+ grid-area:1/2;
+ position:relative;
+ inset:auto;
+ justify-self:end;
+ align-self:start;
+}
+.tw-material-heading>.material-actions>.material-menu-options{
+ inset-inline-end:0;
+ inset-inline-start:auto;
+ width:max-content;
+ min-width:min(180px,calc(100vw - 32px));
+ max-width:min(280px,calc(100vw - 32px));
+ box-sizing:border-box;
+}
