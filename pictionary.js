@@ -79,13 +79,14 @@
     }
     return result.data;
   }
-  function sample(words) {
+  const onlineWordLimit=500;
+  function sample(words, limit=3) {
     const pool = [...words];
     for (let index=pool.length-1;index>0;index--) {
       const pick = Math.floor(Math.random()*(index+1));
       [pool[pick],pool[index]]=[pool[index],pool[pick]];
     }
-    return pool.slice(0,3);
+    return pool.slice(0,limit);
   }
   function startClassroom(words, names, rounds, seconds) {
     reset();
@@ -458,12 +459,16 @@
         distinct.add(key);return true;
       });
     };
+    function updateSelectionCount(count,total){
+      wordHeading.textContent='Wybierz konkretne słowa · '+count+' / '+total;
+      submit.disabled=count<3;
+      footerNotice.textContent=count<3?'Wybierz co najmniej 3 różne słowa.'
+        :mode==='online'&&count>onlineWordLimit?'Do pokoju wylosujemy '+onlineWordLimit+' słów z wybranego zakresu.':'';
+    }
     function update() {
       if(scope.value!==priorScope){excluded.clear();priorScope=scope.value;}
       const pool=scoped(), count=pool.filter(w=>!excluded.has(normalize(w.word))).length;
-      wordHeading.textContent='Wybierz konkretne słowa · '+count+' / '+pool.length;
-      submit.disabled=count<3||count>500;
-      footerNotice.textContent=count<3?'Wybierz co najmniej 3 różne słowa.':count>500?'Wybierz najwyżej 500 słów.':'';
+      updateSelectionCount(count,pool.length);
       if(!wordsEditor.open)return;
       choices.replaceChildren();
       const query=normalize(filter.value);
@@ -476,9 +481,7 @@
         box.onchange=()=>{
           if(box.checked)excluded.delete(key);else excluded.add(key);
           const selected=pool.length-excluded.size;
-          wordHeading.textContent='Wybierz konkretne słowa · '+selected+' / '+pool.length;
-          submit.disabled=selected<3||selected>500;
-          footerNotice.textContent=selected<3?'Wybierz co najmniej 3 różne słowa.':selected>500?'Wybierz najwyżej 500 słów.':'';
+          updateSelectionCount(selected,pool.length);
         };
         label.classList.add('pictionary-word-option');
       }
@@ -511,7 +514,7 @@
     form.onsubmit=async event=>{
       event.preventDefault();
       const words=scoped().filter(w=>!excluded.has(normalize(w.word))).map(w=>w.word.trim());
-      if(words.length<3||words.length>500||submit.disabled)return;
+      if(words.length<3||submit.disabled)return;
       const players=names?[...names.querySelectorAll('input')].map(input=>input.value.trim()):null;
       if(players&&(players.length<2||players.length>24||new Set(players.map(normalize)).size!==players.length||players.some(n=>!n||n.length>32))){
         footerNotice.textContent='Wpisz od 2 do 24 różnych imion (do 32 znaków każde).';return;
@@ -520,7 +523,8 @@
       submit.disabled=true;
       const version=session;
       try{
-        const next=await rpc('create',{words,rounds:Number(rounds.value),seconds:Number(duration.value)});
+        const roomWords=words.length>onlineWordLimit?sample(words,onlineWordLimit):words;
+        const next=await rpc('create',{words:roomWords,rounds:Number(rounds.value),seconds:Number(duration.value)});
         if(version!==session||!form.isConnected)return;
         reset();state=next;watch();open();
       }catch(error){footerNotice.textContent=error.message;}
