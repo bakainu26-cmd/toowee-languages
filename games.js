@@ -43,7 +43,7 @@
     for(const key of Object.keys(names)){el('gameType-'+key).classList.toggle('active',kind===key);el('gameType-'+key).setAttribute('aria-pressed',String(kind===key));}
     el('gameDirectionField').hidden=false;el('fallSpeedField').hidden=kind!=='falling';el('fallModeField').hidden=kind!=='falling';el('magicDiceSettings').hidden=kind!=='dice';const classroomDice=kind==='dice'&&window.tooweeView==='teacher'&&window.tooweeTeacherGameContext?.deliveryMode==='classroom';el('magicDiceClassroomPlayers').hidden=!classroomDice;el('gameCountField').hidden=kind==='dice'||kind==='falling' && ['endless','survival'].includes(el('fallMode').value);
     el('gameWriteHint').textContent=activeLanguage==='Japanese' ? 'Możesz wpisać kanji lub czytanie w hiraganie. Używamy czytania zapisanego przy słówku.' : 'Wpisz słówko w języku, którego się uczysz.';el('gameReadingField').hidden=activeLanguage!=='Japanese' || kind==='falling';
-    el('gameInstructions').textContent=kind==='dice'?'Odpowiadaj na pytania, wybierz jedną z trzech kostek i ułóż ją zgodnie z warunkami pola. Stwórz magiczny witraż na planszy 3×3, 4×4 lub 5×5.':kind==='falling' ? 'Wybierz tłumaczenie, zanim słówko dotknie dolnej granicy. Wybierz rundy, endless bez limitu żyć albo grę do utraty 3 serduszek. Tempo rośnie co trzy trafienia; możesz ustawić tempo początkowe i język pytania.' : kind==='match' ? 'Wybierz słówko po lewej i jego tłumaczenie po prawej. Dopasuj wszystkie pary.' : kind==='memory' ? 'Odkrywaj po dwie karty. Znajdź pary: słówko w języku obcym i jego polskie tłumaczenie.' : kind==='write' ? 'Przeczytaj polskie znaczenie i wpisz słówko z pamięci. Zatwierdź klawiszem Enter lub przyciskiem.' : 'Wybierz właściwe tłumaczenie spośród podanych odpowiedzi. Po każdej próbie zobaczysz poprawną odpowiedź.';
+    el('gameInstructions').textContent=kind==='dice'?'Odpowiadaj na pytania, wybierz jedną z trzech kostek i ułóż ją zgodnie z warunkami pola. Stwórz magiczny witraż na planszy 3×3, 4×4 lub 5×5.':kind==='falling' ? 'Wybierz tłumaczenie, zanim słówko dotknie dolnej granicy. Wybierz rundy, endless bez limitu żyć albo grę do utraty 3 serduszek. Tempo rośnie co trzy trafienia; możesz ustawić tempo początkowe i język pytania.' : kind==='match' ? 'Wybierz słówko po lewej i jego tłumaczenie po prawej. Dopasuj wszystkie pary.' : kind==='memory' ? 'Odkrywaj po dwie karty. Znajdź pary: słówko w języku obcym i jego polskie tłumaczenie.' : kind==='write' ? 'Przeczytaj polskie znaczenie i wpisz słówko z pamięci. Zatwierdź klawiszem Enter lub przyciskiem.' : 'Wybierz właściwe tłumaczenie spośród podanych odpowiedzi. Po każdej próbie zobaczysz poprawną odpowiedź. Kliknij ekran lub naciśnij Enter, żeby przejść dalej.';
     status(canPlay() ? 'Wybierz grę i rozpocznij. Gry nie zmieniają harmonogramu powtórek ani nie zaliczają dziennego challenge’u.' : 'Zaloguj się i wczytaj bibliotekę.');
     updateGameControls();
   }
@@ -172,11 +172,20 @@
   el('startGame').onclick=startGame;el('replayGame').onclick=startGame;
   el('nextGameQuestion').onclick=()=>{if(['quiz','write'].includes(kind) && inSession() && answered && questionIndex<questions.length-1){questionIndex++;renderQuestion();}};
   el('gameWriteForm').onsubmit=checkWritten;
+  function canAdvanceFromScreen(){
+    const next=el('nextGameQuestion');
+    return inSession()&&answered&&!next.hidden&&!next.disabled&&!el('gameQuiz').closest('[hidden]')&&!document.querySelector('dialog[open]');
+  }
+  const gameControl='button, input, select, textarea, a, summary, [contenteditable=true], [role=button]';
+  document.addEventListener('click',event=>{
+    if(kind!=='quiz'||event.target.closest?.(gameControl)||window.getSelection()?.toString()||!canAdvanceFromScreen())return;
+    el('nextGameQuestion').click();
+  },{capture:true});
   window.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||event.isComposing||event.keyCode===229||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
-    if(kind!=='write'||!inSession()||!answered||el('games').hidden||document.querySelector?.('dialog[open]'))return;
-    if(el('nextGameQuestion').hidden||el('nextGameQuestion').disabled)return;
-    event.preventDefault();el('nextGameQuestion').onclick();
+    if((kind!=='write'&&kind!=='quiz')||!canAdvanceFromScreen())return;
+    if(kind==='quiz'&&event.target.closest?.(gameControl))return;
+    event.preventDefault();el('nextGameQuestion').click();
   });
   window.openGamesLobby=(allowWorld=true)=>{if(window.returnToTeacherGameCatalog?.())return;const toWorld=allowWorld && window.worldGameMission===true;window.worldGameMission=false;window.closeActivityFocus?.();if(window.clearLearningContext)window.clearLearningContext();el('gameFolder').value='';resetGame();tab(toWorld?'world':'games');if(!toWorld)el('games').scrollIntoView?.({block:'start'});};
   window.updateGameControls=updateGameControls;window.updateGameFolders=updateGameFolders;window.resetGame=resetGame;
