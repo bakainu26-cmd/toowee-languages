@@ -275,6 +275,10 @@ begin
     if computer_tile is not null then a.saper_computer_tiles:=array_append(a.saper_computer_tiles,computer_tile);end if;
    end if;
    passed:=public.toowee_answer_equal(answer_text,q->>'answer');
+   if not passed and h.kind='write' and h.source_kind='vocabulary' and q->>'answer'=q->>'translation' then
+    passed:=exists(select 1 from regexp_split_to_table(q->>'answer','[,;](?![^()]*[)])') as variant(value)
+     where public.toowee_answer_equal(answer_text,variant.value));
+   end if;
    insert into public.toowee_homework_answers(attempt_id,sequence,question_index,response,correct) values(a.id,a.position,idx,answer_text,passed);
    a.position:=a.position+1;a.correct:=a.correct+case when passed then 1 else 0 end;a.options:='[]';
   end if;
