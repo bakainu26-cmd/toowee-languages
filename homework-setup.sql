@@ -27,6 +27,7 @@ create table if not exists public.toowee_homework_answers(
  primary key(attempt_id,sequence)
 );
 alter table public.toowee_homework enable row level security;
+alter table public.toowee_homework add column if not exists history_hidden boolean not null default false;
 alter table public.toowee_homework_attempts enable row level security;
 alter table public.toowee_homework_answers enable row level security;
 revoke all on public.toowee_homework,public.toowee_homework_attempts,public.toowee_homework_answers from public,anon,authenticated;
@@ -117,7 +118,7 @@ begin
   return jsonb_build_object('tasks',(select coalesce(jsonb_agg(x),'[]') from(select task.id,task.code,task.title,task.kind,task.lang,task.goal,task.goal_value,task.deadline,task.disabled,task.created_at,
    (select count(*) from public.toowee_homework_attempts attempt where attempt.homework_id=task.id) attempts,
    (select count(*) from public.toowee_homework_attempts attempt where attempt.homework_id=task.id and finished_at is not null) completed
-   from public.toowee_homework task where owner_id=who order by created_at desc limit 50 offset page_no*50)x));
+   from public.toowee_homework task where owner_id=who and not task.history_hidden order by created_at desc limit 50 offset page_no*50)x));
  end if;
  if p_action='mine' then
   if who is null then raise exception 'Zaloguj się, aby zobaczyć swoją historię.';end if;
@@ -131,9 +132,10 @@ begin
   select * into h from public.toowee_homework where code=p_data->>'code';
  end if;
  if h.id is null then raise exception 'Nie znaleziono pracy domowej.';end if;
- if p_action in('disable','attempts') then
+ if p_action in('disable','attempts','hide_history') then
   if who is null or h.owner_id<>who then raise exception 'Brak dostępu.';end if;
   if p_action='disable' then update public.toowee_homework set disabled=true where id=h.id;return '{}'::jsonb;end if;
+  if p_action='hide_history' then update public.toowee_homework set history_hidden=true where id=h.id;return '{}'::jsonb;end if;
   return jsonb_build_object('title',h.title,'source_kind',h.source_kind,'attempts',(select coalesce(jsonb_agg(x),'[]') from(select id,nickname,user_id,position,correct,active_seconds,finished_at,started_at,review_folder from public.toowee_homework_attempts where homework_id=h.id order by started_at desc limit 100 offset page_no*100)x));
  end if;
  if p_action='info' then return jsonb_build_object('title',h.title,'kind',h.kind,'lang',h.lang,'goal',h.goal,'goal_value',h.goal_value,'deadline',h.deadline,'expired',h.disabled or coalesce(h.deadline<=t,false),'count',jsonb_array_length(h.questions));end if;
