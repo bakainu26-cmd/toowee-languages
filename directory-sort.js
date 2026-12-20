@@ -10,8 +10,49 @@
   ['#exerciseSetCards', '.exercise-set-shell', 'h3', false, true],
   ['.teacher-game-directory', '.cozy-game-choice', 'strong, h3']
  ];
- const labels = {name:'Nazwa', modified:'Ostatnia zmiana', played:'Ostatnia gra'};
+ const labels = {name:'Nazwa', modified:'Ostatnia zmiana', played:'Ostatnio grane'};
  const states = new Map(), choices = new Map();
+ let owner=window.tooweeAccount?.userId, recent={};
+ function readRecent(){
+  recent={};
+  if(owner)try{recent=JSON.parse(localStorage.getItem('toowee-recent-play:'+owner))||{};}catch{}
+ }
+ readRecent();
+ window.recordTooWeeGamePlayed=(kind,context=window.tooweeTeacherGameContext||window.captureTeacherGameNavigation?.()?.context||{})=>{
+  if(!owner||window.tooweeView!=='teacher'||!kind)return;
+  readRecent();
+  const ids=new Set((context.words||[]).map(word=>word.folder_id).filter(Boolean));
+  if(context.list_id)ids.add(context.list_id);
+  const keys=['game:'+kind,...Array.from(ids,id=>'list:'+id)];
+  for(const [field,prefix] of [['profile_id','pupil'],['group_id','group'],['exercise_set_id','exercise']]){
+   if(context[field])keys.push(prefix+':'+context[field]);
+  }
+  for(const set of context.sets||[])if(ids.has(set.id)&&set.folder_id)keys.push('folder:'+set.folder_id);
+  const date=new Date().toISOString();
+  for(const key of keys)recent[key]=date;
+  try{localStorage.setItem('toowee-recent-play:'+owner,JSON.stringify(recent));}catch{}
+  scan();
+ };
+ function playKey(item){
+  if(item.dataset.profileId)return 'pupil:'+item.dataset.profileId;
+  if(item.dataset.teacherGameKind)return 'game:'+item.dataset.teacherGameKind;
+  if(item.dataset.navigationFolder)return 'folder:'+item.dataset.navigationFolder;
+  return item.dataset.playKey;
+ }
+ function stamp(item){
+  const key=playKey(item);
+  if(!key)return;
+  item.dataset.recentPlayed=recent[key]||'';
+ }
+ function controlsFor(root){
+  if(root.id==='teacherStudentList')return root.parentElement.querySelector('.teacher-pupil-actions');
+  if(root.id==='teacherVocabularyContent')return document.getElementById('vocabularyViewControls');
+  if(root.id==='exerciseFolderCards'||root.id==='exerciseSetCards')return root.parentElement.parentElement.querySelector('.exercise-view-controls');
+  return null;
+ }
+ function dateFor(item,field){
+  return Date.parse(field==='played'?(item.dataset.recentPlayed||item.dataset.played):item.dataset.modified);
+ }
  const nameOf = (item, selector) => {
   if(item.dataset.sortName) return item.dataset.sortName;
   const title=item.querySelector(selector);
@@ -30,7 +71,8 @@
  function enhance(root, key, selector, nameSelector, nested, paginated) {
   const ranges=groups(root,selector),items=ranges.flatMap(([run])=>run);
   if(!items.length){const state=states.get(root);if(state)state.bar.hidden=true;return;}
-  const options=['name',...['modified','played'].filter(field=>items.some(item=>Number.isFinite(Date.parse(item.dataset[field]))))];
+  items.forEach(stamp);
+  const options=['name',...['modified','played'].filter(field=>items.some(item=>Number.isFinite(dateFor(item,field))||(field==='played'&&playKey(item))))];
   let state=states.get(root);
   if(!state&&!nested){
    const bar=document.createElement('div');bar.className='tw-sort-bar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Sortowanie');
@@ -46,11 +88,14 @@
     };
     buttons[field]={b,arrow};bar.append(b);
    }
-   root.before(bar);state={bar,buttons};states.set(root,state);
+   state={bar,buttons};states.set(root,state);
   }
   const picked=choices.get(key);
   const choice=picked&&options.includes(picked.field)?picked:null;
   if(state){
+   const toolbar=controlsFor(root);
+   if(toolbar&&state.bar.parentElement!==toolbar)toolbar.append(state.bar);
+   else if(!toolbar&&state.bar.parentElement!==root.parentElement)root.before(state.bar);
    state.bar.hidden=false;
    for(const [field,{b,arrow}] of Object.entries(state.buttons)){
     b.hidden=!options.includes(field);
@@ -66,7 +111,7 @@
   for(const [run,anchor] of ranges){
    const sorted=[...run].sort((a,b)=>{
     if(choice.field!=='name'){
-     const x=Date.parse(a.dataset[choice.field]),y=Date.parse(b.dataset[choice.field]);
+     const x=dateFor(a,choice.field),y=dateFor(b,choice.field);
      if(Number.isFinite(x)!==Number.isFinite(y))return Number.isFinite(x)?-1:1;
      if(Number.isFinite(x)&&x!==y)return (x-y)*choice.direction;
     }
@@ -85,6 +130,6 @@
   }
  }
  new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(scan);}}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});
- window.addEventListener('toowee-account',()=>{choices.clear();scan();});
+ window.addEventListener('toowee-account',e=>{owner=e.detail?.userId;readRecent();choices.clear();scan();});
  scan();
 })();

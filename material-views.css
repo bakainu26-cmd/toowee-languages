@@ -169,3 +169,7 @@ body[data-portal-mode=teacher] #teacherStudentList[data-pupil-view=list] .pupil-
 .tw-sort-bar button[aria-pressed=true]{background:#684364;color:white;border-color:#684364}
 .tw-sort-bar button:focus-visible{outline:2px solid #684364;outline-offset:2px}
 .tw-sort-bar button>span{font-size:.75em}
+
+.tw-sort-bar{justify-content:flex-end;flex-wrap:wrap}
+:is(.teacher-pupil-actions,#vocabularyViewControls,.exercise-view-controls)>.tw-sort-bar{margin:0;gap:4px}
+:is(#vocabularyViewControls,.exercise-view-controls):has(>.tw-sort-bar){display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
