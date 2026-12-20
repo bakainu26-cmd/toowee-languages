@@ -72,3 +72,8 @@ body[data-portal-mode=teacher] #studentProfileWorkspace [aria-label="Profil uczn
 #profileSettingsActions .student-edit-form > p {
   margin: 4px 0 0;
 }
+
+/* Let the action menu extend below the folder cover while it is open. */
+.material-view[data-material-view=tiles]>.material-folder-card:not([open])>:is(.material-folder-title,h4):has(>.material-actions>.material-menu-options:not([hidden])) {
+  overflow: visible;
+}
