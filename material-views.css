@@ -148,3 +148,16 @@ body[data-portal-mode=student] #wordCreationActions{display:none!important}
   font-size: 1.05rem;
   font-weight: 700;
 }
+
+/* Compact language labels for student and vocabulary cards. */
+.tw-language-badges{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;max-width:100%;vertical-align:middle}
+.tw-language-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid #be9abd;border-radius:999px;background:#fcf5ee;color:#57264e;padding:2px 7px;font:700 11px/1.25 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.tw-language-globe{position:relative;display:inline-block;width:12px;height:12px;box-sizing:border-box;border:1px solid currentColor;border-radius:50%}
+.tw-language-globe::before,.tw-language-globe::after{content:'';position:absolute}
+.tw-language-globe::before{inset:-1px 2px;border:1px solid currentColor;border-radius:50%}
+.tw-language-globe::after{inset:calc(50% - .5px) 0 auto;border-top:1px solid currentColor}
+:where(summary,.tw-material-heading,.material-set-card)>.tw-language-badges{margin-inline:6px}
+#teacherStudentList .pupil-card-state + .tw-language-badges{align-self:flex-start;margin-block:0 6px}
+body[data-portal-mode=teacher] #teacherStudentList[data-pupil-view=list] .tw-language-badges{grid-column:2;grid-row:3;justify-self:start;margin:0}
+body[data-portal-mode=teacher] #teacherStudentList[data-pupil-view=list] .pupil-profile-open{grid-row:4}
+#teacherPupilLanguage{width:auto;max-width:100%;margin:0;padding:7px 10px;border:1px solid #c9abcc;border-radius:999px;background:#eee1ef;color:#57264e;font:600 13px/1.3 system-ui,sans-serif}
