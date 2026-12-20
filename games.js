@@ -103,6 +103,7 @@
     const toTarget=el('gameDirection').value==='toTarget';
     el('gamePromptInstruction').textContent=kind==='write' ? 'Wpisz odpowiedź' : 'Wybierz tłumaczenie';
     el('gameWriteForm').hidden=kind!=='write';el('gameQuizOptions').hidden=kind==='write';
+    delete el('gameWriteAnswer').dataset.result;
     el('gameWriteAnswer').value='';el('gameWriteAnswer').disabled=false;el('checkGameWrite').disabled=false;
     addLabel(el('gameQuizPrompt'),word,toTarget?'polish':'target');
     el('gameScore').textContent='Pytanie '+(questionIndex+1)+' / '+questions.length+' · Punkty: '+score;
@@ -126,6 +127,7 @@
   function showAnswer(correct,word,chosenId=null){
     answered=true;attempts++;if(correct)score++;
     for(const button of el('gameQuizOptions').children){button.disabled=true;button.classList.toggle('matched',button.dataset.id===word.id);button.classList.toggle('incorrect',button.dataset.id===chosenId&&!correct);}
+    if(kind==='write')el('gameWriteAnswer').dataset.result=correct?'correct':'incorrect';
     el('gameWriteAnswer').disabled=true;el('checkGameWrite').disabled=true;
     const answerText=el('gameDirection').value==='toTarget' ? word.word+(word.reading&&activeLanguage==='Japanese'?' ('+word.reading+')':'') : word.translation;
     if(kind==='quiz'&&correct){el('gameQuizFeedback').textContent='✓ Dobrze!';}
