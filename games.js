@@ -108,7 +108,13 @@
     addLabel(el('gameQuizPrompt'),word,toTarget?'polish':'target');
     el('gameScore').textContent='Pytanie '+(questionIndex+1)+' / '+questions.length+' · Punkty: '+score;
     el('gameQuizOptions').replaceChildren();
-    if(kind==='write'){el('gameWriteAnswer').focus?.();return;}
+    if(kind==='write'){
+      if(!toTarget)el('gameWriteHint').textContent='Wystarczy jedno z podanych tłumaczeń.';
+      else el('gameWriteHint').textContent=activeLanguage==='Japanese'
+        ? 'Możesz wpisać kanji lub czytanie w hiraganie.'
+        : 'Wpisz słówko w języku, którego się uczysz.';
+      el('gameWriteAnswer').focus?.();return;
+    }
     const choices=shuffle([word,...shuffle(pairs.filter(p=>p.id!==word.id)).slice(0,3)]);
     for(const choice of choices){const button=document.createElement('button');button.type='button';button.className='match-card';button.dataset.id=choice.id;addLabel(button,choice,toTarget?'target':'polish');button.addEventListener('click',()=>answer(choice.id));el('gameQuizOptions').append(button);}
   }
@@ -121,7 +127,9 @@
     event.preventDefault();if(kind!=='write' || !inSession() || answered)return;
     const value=el('gameWriteAnswer').value;if(!value.trim()){el('gameQuizFeedback').textContent='Najpierw wpisz odpowiedź.';return;}
     const word=questions[questionIndex];
-    const accepted=(el('gameDirection').value==='toTarget'?[word.word,...(activeLanguage==='Japanese'&&word.reading?[word.reading]:[])]:[word.translation]).map(normalizeAnswer);
+    const accepted=(el('gameDirection').value==='toTarget'
+      ? [word.word,...(activeLanguage==='Japanese'&&word.reading?[word.reading]:[])]
+      : [word.translation,...word.translation.split(/[,;](?![^()]*[)])/)]).map(normalizeAnswer);
     showAnswer(accepted.includes(normalizeAnswer(value)),word);
   }
   function showAnswer(correct,word,chosenId=null){
