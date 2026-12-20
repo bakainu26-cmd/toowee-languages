@@ -58,7 +58,9 @@ select:not(:disabled), summary {
   select:not([multiple], [size])::picker(select) {
     appearance: base-select;
     box-sizing: border-box;
-    max-block-size: min(20rem, 55dvh);
+    position-area: block-end span-inline-end;
+    position-try: normal none;
+    max-block-size: min(20rem, 55dvh, calc(100% - 10px));
     max-inline-size: calc(100vw - 24px);
     overflow: auto;
     overscroll-behavior: contain;

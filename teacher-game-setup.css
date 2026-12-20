@@ -237,19 +237,21 @@ body[data-portal-mode=teacher] #teacherControls .toowee-material-tabs button{min
 #teacherGameCatalog .toowee-clear-setup:has(#games.activity-playing){z-index:89}
 #teacherGameCatalog .toowee-clear-setup #magicDiceShareResult:not([hidden]){width:100%;max-width:780px;margin:auto;overflow-wrap:anywhere}
 
-/* Keep Saper's full-screen setup header and controls inside the viewport. */
-#teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]{
+/* Reserve room for the header before laying out the setup cards. */
+#teacherGameCatalog .toowee-clear-setup{
  box-sizing:border-box;
  grid-auto-rows:max-content;
  gap:12px;
  overscroll-behavior:contain;
 }
-#teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]>.toowee-setup-heading{
+#teacherGameCatalog .toowee-clear-setup>.toowee-setup-heading{
  position:relative;
  inset:auto;
  align-self:start;
  min-height:0;
+ height:auto;
 }
+/* Keep the compact Saper icon and footer. */
 #teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]>.toowee-setup-heading>img{
  width:60px;
  height:60px;
