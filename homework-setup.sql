@@ -3,7 +3,7 @@ begin;
 create table if not exists public.toowee_homework(
  id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users(id) on delete cascade,
  code text not null unique default replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-',''),
- title text not null check(length(title) between 1 and 200), kind text not null check(kind in('quiz','write','saper','dice','match')),
+ title text not null check(length(title) between 1 and 200), kind text not null check(kind in('quiz','write','saper','dice','match','memory')),
  lang text not null check(lang in('English','Japanese','Spanish')), target_lang text not null default 'Polish',
  questions jsonb not null, source_kind text not null check(source_kind in('vocabulary','exercise')),
  goal text not null check(goal in('game','time','questions','correct')), goal_value integer not null check(goal_value between 1 and 3600),
@@ -32,7 +32,7 @@ alter table public.toowee_homework_answers enable row level security;
 revoke all on public.toowee_homework,public.toowee_homework_attempts,public.toowee_homework_answers from public,anon,authenticated;
 
 alter table public.toowee_homework drop constraint if exists toowee_homework_kind_check;
-alter table public.toowee_homework add constraint toowee_homework_kind_check check(kind in('quiz','write','saper','dice','match'));
+alter table public.toowee_homework add constraint toowee_homework_kind_check check(kind in('quiz','write','saper','dice','match','memory'));
 alter table public.toowee_homework add column if not exists saper_tiles integer not null default 20;
 alter table public.toowee_homework add column if not exists saper_bombs integer not null default 5;
 alter table public.toowee_homework_attempts add column if not exists saper_bomb_tiles integer[] not null default '{}';
@@ -60,7 +60,7 @@ begin
   select * into h from public.toowee_homework where id=(p_data->>'id')::uuid;
   if found then if h.owner_id<>who then raise exception 'Brak dostępu.';end if;return jsonb_build_object('id',h.id,'code',h.code);end if;
   if (select count(*) from public.toowee_homework where owner_id=who and created_at>t-interval '1 day')>=100 then raise exception 'Osiągnięto dzienny limit 100 prac domowych.';end if;
-  if coalesce(p_data->>'kind','') not in('quiz','write','saper','dice','match') then raise exception 'Wybierz grę obsługującą Homework.';end if;
+  if coalesce(p_data->>'kind','') not in('quiz','write','saper','dice','match','memory') then raise exception 'Wybierz grę obsługującą Homework.';end if;
   if coalesce(p_data->>'lang','') not in('English','Japanese','Spanish') then raise exception 'Wybierz język.';end if;
   if length(btrim(coalesce(p_data->>'title',''))) not between 1 and 200 then raise exception 'Wpisz tytuł (do 200 znaków).';end if;
   if coalesce(p_data->>'goal','') not in('game','time','questions','correct') then raise exception 'Wybierz warunek ukończenia.';end if;
@@ -103,7 +103,7 @@ begin
    if dice_size is null or dice_size not in(3,4,5) or dice_quota is null or dice_quota not between 1 and 10 or p_data->>'goal'<>'game' then raise exception 'Wybierz planszę 3×3, 4×4 lub 5×5 i 1–10 poprawnych odpowiedzi.';end if;
    if (select count(distinct c->>'answer') from jsonb_array_elements(words)c)<2 then raise exception 'Magic Dice wymaga co najmniej dwóch różnych odpowiedzi.';end if;
    amount:=dice_size*dice_size;
-  elsif p_data->>'kind'='match' then
+  elsif p_data->>'kind' in('match','memory') then
    if p_data->>'goal' not in('questions','time') then raise exception 'Wybierz liczbę słówek albo limit czasu.';end if;
    if p_data->>'goal'='questions' and amount>jsonb_array_length(words) then raise exception 'Liczba słówek przekracza wybrany zakres.';end if;
   elsif p_data->>'goal'='game' then amount:=jsonb_array_length(words);end if;
@@ -180,7 +180,7 @@ begin
   if not found then raise exception 'Nie znaleziono podejścia.';end if;
   if not coalesce(who is not null and a.user_id=who or a.user_id is null and hash is not null and a.guest_hash=hash,false) then raise exception 'Brak dostępu do podejścia.';end if;
  end if;
- if h.kind='match' then
+ if h.kind in('match','memory') then
   if p_action not in('start','state','pulse','answer') then raise exception 'Nieznana operacja.';end if;
   match_total:=case when h.goal='questions' then h.goal_value else cardinality(a.sequence) end;
   if a.finished_at is null then
@@ -197,7 +197,8 @@ begin
        or exists(select 1 from public.toowee_homework_answers x where x.attempt_id=a.id and x.correct and x.question_index in(match_left,match_right))
        then raise exception 'Wybierz dwie dostępne karty.';end if;
      answer_text:=h.questions->match_right->>'answer';
-     passed:=answer_text=h.questions->match_left->>'answer';
+     passed:=case when h.kind='memory' then match_left=match_right and not coalesce((p_data->>'same_side')::boolean,false)
+      else answer_text=h.questions->match_left->>'answer' end;
      insert into public.toowee_homework_answers(attempt_id,sequence,question_index,response,correct)
       values(a.id,a.position,match_left,answer_text,passed);
      a.position:=a.position+1;
@@ -210,9 +211,11 @@ begin
   end if;
   if a.finished_at is null then
    match_board:=a.sequence[(a.correct/6)*6+1:least((a.correct/6)*6+6,match_total)];
-   select coalesce(jsonb_agg(jsonb_build_object('id',x,'prompt',h.questions->x->>'prompt','answer',h.questions->x->>'answer') order by x),'[]')
-    into options from unnest(match_board)x
-    where not exists(select 1 from public.toowee_homework_answers y where y.attempt_id=a.id and y.correct and y.question_index=x);
+   select coalesce(jsonb_agg(jsonb_build_object('id',cards.idx,'prompt',h.questions->cards.idx->>'prompt',
+    'answer',h.questions->cards.idx->>'answer','solved',cards.solved) order by cards.idx),'[]') into options
+    from (select x as idx,exists(select 1 from public.toowee_homework_answers y
+     where y.attempt_id=a.id and y.correct and y.question_index=x) as solved from unnest(match_board)x) cards
+    where h.kind='memory' or not cards.solved;
   end if;
   return jsonb_build_object('id',a.id,'nickname',a.nickname,'title',h.title,'kind',h.kind,'position',a.position,
    'correct',a.correct,'total',match_total,'active_seconds',a.active_seconds,'finished_at',a.finished_at,
