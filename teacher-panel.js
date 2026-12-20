@@ -212,8 +212,7 @@
     await sharedMaterials('share',params);
     if(!area.isConnected)return;
     close(true);
-    if(profile.lang!==selection.lang)el('profileLanguage').value=selection.lang;
-    await window.openTeacherStudentProfile(profile.id);
+    await window.openTeacherStudentProfile(profile.id,selection.lang);
    }catch(error){note.textContent=error.message;}finally{savingShare=false;back.disabled=false;controls.forEach(control=>{control.disabled=false;});updateSelection();}
   };
   window.scrollTo(0,0);
