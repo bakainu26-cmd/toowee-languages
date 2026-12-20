@@ -2,7 +2,8 @@
 (()=>{
  const n=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  let account=null,epoch=0,player=null,timer=null,lastActivity=Date.now(),state=null,playerCode=null,guest=null,waitingNext=false,playing=false,busy=false,playerRevision=0,playerName='';
- const names={quiz:'Quiz',write:'Wpisz odpowiedź',saper:'Saper',match:'Połącz w pary',dice:'Magic Dice'},goals={game:'Do końca gry',time:'Czas aktywnej gry',questions:'Liczba pytań',correct:'Liczba poprawnych odpowiedzi'};
+ const names={quiz:'Quiz',write:'Wpisz odpowiedź',saper:'Saper',match:'Połącz w pary',memory:'Memory',dice:'Magic Dice'},goals={game:'Do końca gry',time:'Czas aktywnej gry',questions:'Liczba pytań',correct:'Liczba poprawnych odpowiedzi'};
+ const usesPairBoard=kind=>kind==='match'||kind==='memory';
  function button(text,action){const b=n('button',text,'alt');b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await action();}catch(e){let out=b.closest('dialog,section,form')?.querySelector('[data-hw-status]');if(!out){out=n('p');out.dataset.hwStatus='';b.after(out);}out.textContent=e.message;}finally{b.disabled=false;}};return b;}
  function statusNode(){const p=n('p',undefined,'hw-status');p.dataset.hwStatus='';p.setAttribute('role','status');return p;}
  async function rpc(action,data={}){const owner=account,version=epoch;if(!owner?.client)throw Error('Połączenie jest jeszcze wczytywane. Spróbuj za chwilę.');const r=await owner.client.rpc('toowee_homework_rpc',{p_action:action,p_data:data});if(owner!==account||version!==epoch)throw Error('Konto zostało zmienione.');if(r.error)throw Error(/PGRST202|42883/.test(r.error.code||'')?'Homework wymaga uruchomienia konfiguracji bazy danych.':r.error.message);return r.data;}
@@ -16,7 +17,7 @@
  function dialog(title,fullPage=false){const d=n('dialog',undefined,'hw-dialog');d.dataset.dialogLayout='viewport';const header=n('header');header.append(n('h2',title),button('×',()=>d.close()));d.append(header);d.addEventListener('close',()=>{if(d===player){stopDice();playerRevision++;busy=false;clearInterval(timer);player=null;playing=false;state=null;}d.remove();});document.body.append(d);if(fullPage&&window.TooWeeGameUI?.openPage)window.TooWeeGameUI.openPage(d);else d.showModal();return d;}
  window.TooWeeHomework={supports:kind=>Boolean(names[kind]),async configure(kind,initial){
   if(!names[kind])throw Error('Ta gra wymaga prowadzącego lub innych graczy. Wybierz grę obsługującą Homework.');
-  const matching=kind==='match';
+  const matching=usesPairBoard(kind);
   const online=(kind==='write'||matching)&&initial.deliveryMode==='online';
   const deliveryMode=online?'online':'homework';
   const host=document.getElementById('teacherGameCatalog');host.tooweeSetupCleanup?.();host.replaceChildren();
@@ -179,6 +180,7 @@
   const seconds=Math.max(0,state.goal_value-state.active_seconds);
   return progress+' · Pozostało '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
  }
+ let memoryDeck=[],memoryRound='';
  function renderMatch(message=''){
   const body=player.querySelector('.hw-player-body');
   body.replaceChildren(n('p',matchProgress(),'hw-game-progress'));
@@ -190,6 +192,7 @@
     button('Zagraj ponownie',async()=>{state=null;await startAttempt();}));
    return;
   }
+  if(state.kind==='memory'){renderMemoryBoard(body);return;}
   const status=statusNode(),board=n('div',undefined,'hw-match-board');
   const choices={left:null,right:null};
   status.textContent=message;
@@ -222,7 +225,69 @@
   board.append(column('left','Słówka','prompt',state.cards),column('right','Odpowiedniki','answer',right));
   body.append(board,status);
  }
- function renderQuestion(){if(!player||!state)return;if(state.kind==='match'){renderMatch();return;}if(state.kind==='saper'){renderSaper();return;}if(state.kind==='dice'){renderDice();return;}const body=player.querySelector('.hw-player-body');body.replaceChildren();const progress=n('p',state.correct+' poprawnych · '+state.position+' odpowiedzi · '+state.active_seconds+' s aktywnej gry');progress.className='hw-game-progress';body.append(progress);if(state.finished_at){playing=false;clearInterval(timer);body.append(n('h3',player.dataset.onlinePractice==='true'?'Ćwiczenie ukończone!':'Homework ukończone!'),button('Zobacz błędy i trudne słówka',()=>report(state.id,playerCode,guest)),button('Zagraj ponownie',async()=>{state=null;waitingNext=false;await startAttempt();}));return;}
+ function renderMemoryBoard(body){
+  const round=state.id+':'+Math.floor(state.correct/6);
+  if(memoryRound!==round){
+   memoryRound=round;
+   memoryDeck=state.cards.flatMap(card=>[{card,side:'prompt'},{card,side:'answer'}]);
+   for(let i=memoryDeck.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [memoryDeck[i],memoryDeck[j]]=[memoryDeck[j],memoryDeck[i]];
+   }
+  }
+  const solved=new Set(state.cards.filter(card=>card.solved).map(card=>card.id));
+  const board=n('div',undefined,'hw-memory-board'),status=statusNode();
+  let first=null,checking=false;
+  function show(tile,item,visible,index){
+   tile.textContent=visible?item.card[item.side]:'?';
+   tile.setAttribute('aria-label',visible?item.card[item.side]:'Odkryj kartę '+(index+1));
+   tile.setAttribute('aria-pressed',String(visible));
+  }
+  memoryDeck.forEach((item,index)=>{
+   const tile=button('',async()=>{
+    if(busy||checking||tile===first?.tile)return;
+    show(tile,item,true,index);
+    if(!first){first={item,tile,index};return;}
+    checking=true;
+    const previous=first,before=state.correct,version=playerRevision;
+    const sameSide=previous.item.side===item.side;
+    const left=previous.item.side==='prompt'||sameSide?previous.item:item;
+    const right=left===item?previous.item:item;
+    try{
+     const result=await playCall('answer',{position:state.position,left:left.card.id,right:right.card.id,same_side:sameSide});
+     if(!result||!board.isConnected)return;
+     state=result;
+     const found=state.correct>before;
+     status.textContent=found?'Para znaleziona!':'Spróbuj zapamiętać te karty.';
+     if(!state.finished_at&&!found){
+      await new Promise(resolve=>setTimeout(resolve,900));
+      if(!board.isConnected||version!==playerRevision)return;
+      show(previous.tile,previous.item,false,previous.index);
+      show(tile,item,false,index);
+      first=null;
+      checking=false;
+      return;
+     }
+     renderMatch();
+     player?.querySelector('.hw-memory-board button:not(:disabled)')?.focus({preventScroll:true});
+    }catch(error){
+     if(!board.isConnected)return;
+     status.textContent=error.message;
+     show(previous.tile,previous.item,false,previous.index);
+     show(tile,item,false,index);
+     first=null;
+     checking=false;
+    }
+   });
+   const found=solved.has(item.card.id);
+   tile.classList.toggle('hw-memory-found',found);
+   tile.disabled=found;
+   show(tile,item,found,index);
+   board.append(tile);
+  });
+  body.append(board,status);
+ }
+ function renderQuestion(){if(!player||!state)return;if(usesPairBoard(state.kind)){renderMatch();return;}if(state.kind==='saper'){renderSaper();return;}if(state.kind==='dice'){renderDice();return;}const body=player.querySelector('.hw-player-body');body.replaceChildren();const progress=n('p',state.correct+' poprawnych · '+state.position+' odpowiedzi · '+state.active_seconds+' s aktywnej gry');progress.className='hw-game-progress';body.append(progress);if(state.finished_at){playing=false;clearInterval(timer);body.append(n('h3',player.dataset.onlinePractice==='true'?'Ćwiczenie ukończone!':'Homework ukończone!'),button('Zobacz błędy i trudne słówka',()=>report(state.id,playerCode,guest)),button('Zagraj ponownie',async()=>{state=null;waitingNext=false;await startAttempt();}));return;}
   const stage=n('div',undefined,'hw-game-stage'),card=n('div',undefined,'hw-question-card');card.append(n('p',state.question.format==='write'?'Wpisz odpowiedź':'Wybierz tłumaczenie'),n('h3',state.question.prompt));const answers=n('div',undefined,'hw-answers');stage.append(card,answers);body.append(stage);window.TooweeQuestions.remote(answers,state.question,async data=>{const before=state.position,r=await playCall('answer',{position:before,...data});if(!r)return;state=r;storeAttempt();waitingNext=true;for(const option of answers.querySelectorAll('button')){if(option.textContent===r.feedback?.solution)option.classList.add('hw-answer-correct');else if(option.textContent===r.feedback?.response)option.classList.add('hw-answer-wrong');}const feedback=n('section',undefined,'hw-feedback');feedback.append(n('strong',r.feedback?.correct?'Poprawna odpowiedź!':'Poprawna odpowiedź: '+r.feedback?.solution),button('Dalej',()=>{waitingNext=false;renderQuestion();}));feedback.querySelector('button').dataset.hwNext='';stage.append(feedback);if(player.dataset.onlinePractice==='true'&&answers.dataset.questionMode==='write'){
    const input=answers.querySelector('input'),next=feedback.querySelector('[data-hw-next]');
    input?.classList.add(r.feedback?.correct?'hw-answer-correct':'hw-answer-wrong');
@@ -231,8 +296,8 @@
   if(player.dataset.onlinePractice==='true')answers.querySelector('input')?.focus();
   if(state.question.format==='quiz')for(const [i,b]of [...answers.querySelectorAll('button')].entries()){b.textContent=state.question.options[i];b.classList.add('hw-quiz-option');b.setAttribute('aria-label',String(i+1)+'. '+state.question.options[i]);}
  }
- async function startAttempt(){const name=player?.querySelector('input[name=nickname]')?.value.trim()||state?.nickname||playerName||'Uczeń';playerName=name;const r=await playCall('start',{nickname:name});if(!r)return;state=r;storeAttempt();playing=true;waitingNext=false;renderQuestion();if(r.kind==='dice')return;clearInterval(timer);timer=setInterval(async()=>{if(!playing||busy||!state||(!active()&&state.kind!=='match')||waitingNext)return;try{const next=await playCall('pulse');if(!next||!player)return;state=next;if(next.finished_at&&!waitingNext)renderQuestion();const label=player.querySelector('.hw-player-body>p');if(label&&state.kind==='match')label.textContent=matchProgress();else if(label&&state.kind!=='saper')label.textContent=state.correct+' poprawnych · '+state.position+' odpowiedzi · '+state.active_seconds+' s aktywnej gry';}catch(e){if(/wygasł/.test(e.message))expired(e.message);else{const out=player.querySelector('[data-hw-status]');if(out)out.textContent='Połączenie przerwane. Postęp jest zapisany. '+e.message;}}},r.kind==='match'&&r.goal==='time'?1000:5000);}
- async function openPlayer(code,nickname,online=false){if(!/^[a-f0-9]{64}$/.test(code||''))return;if(player){stopDice();player.close();}playerRevision++;playerName='';playerCode=code;guest=token(code);state=null;waitingNext=false;player=dialog(online?'Gra online':'Homework',true);player.dataset.onlinePractice=String(online);player.classList.add('hw-game-play');const current=player;current.addEventListener('click',e=>{if(!waitingNext||!current.open||current!==[...document.querySelectorAll('dialog[open]')].at(-1)||e.target.closest('header,button,input,textarea,select,a')||window.getSelection()?.toString())return;const next=current.querySelector('[data-hw-next]');if(next){e.preventDefault();e.stopPropagation();next.click();}},{capture:true});player.append(statusNode());try{const info=await rpc('info',{code});if(player!==current)return;current.dataset.kind=info.kind||'quiz';const header=current.querySelector('header'),heading=header.querySelector('h2'),icon=n('img');icon.src=info.kind==='dice'?'assets/game-icons/dice.webp':info.kind==='saper'?'assets/sbh-bomb-watercolor.png':(window.TooweeGameCards?.config[info.kind]?.icon||'assets/game-icons/'+(info.kind||'quiz')+'.webp');if(info.kind==='saper'){current.dataset.dismissible='false';current.querySelector(':scope>.tw-dialog-x')?.remove();}icon.alt='';heading.textContent=info.kind==='dice'?'Magic Dice':info.kind==='saper'?'Saper':info.kind==='write'?'Wpisz słówko':info.kind==='match'?names.match:'Wybierz tłumaczenie';header.prepend(icon);const help=button('Jak grać?',()=>{if(info.kind==='dice'){window.TooweeMagicDice.showHelp();return;}const d=dialog('Jak grać?');d.append(n('p',info.kind==='match'?'Wybierz słówko z jednej kolumny i jego odpowiednik z drugiej. Dopasowane pary znikają z planszy.':info.kind==='saper'?'Wybierz pole, odpowiedz na pytanie, a potem zobacz, czy pod polem jest bomba. Komputer losuje następne wolne pole. Wygrywa gracz z mniejszą liczbą bomb. Poprawność odpowiedzi nie wpływa na ukryte pola.':info.kind==='write'&&online?'Wpisz odpowiedź i zatwierdź. Po sprawdzeniu ćwiczenie samo przejdzie dalej.':info.kind==='write'?'Wpisz odpowiedź i zatwierdź. Po sprawdzeniu kliknij dowolne miejsce ekranu, aby przejść dalej.':'Wybierz właściwe tłumaczenie. Możesz używać klawiszy 1–4. Po sprawdzeniu kliknij dowolne miejsce ekranu lub naciśnij Enter, aby przejść dalej.'));});header.insertBefore(help,header.lastElementChild);header.lastElementChild.textContent='Zakończ';header.lastElementChild.setAttribute('aria-label',online?'Zakończ ćwiczenie':'Zakończ Homework');const description=n('div',undefined,'hw-game-description');description.append(n('strong',info.title));if(info.kind==='match')description.append(n('p',(info.goal==='time'?'Limit czasu · '+info.goal_value/60+' min':'Liczba słówek · '+info.goal_value)+(!online?' · Termin: '+pretty(info.deadline):'')));else if(!online)description.append(n('p',goals[info.goal]+(info.goal==='game'?'':': '+(info.goal==='time'?info.goal_value/60+' min':info.goal_value))+' · Termin: '+pretty(info.deadline)));player.append(description);const body=n('section',undefined,'hw-player-body');player.append(body);if(info.expired){expired('Link do pracy domowej wygasł.');return;}
+ async function startAttempt(){const name=player?.querySelector('input[name=nickname]')?.value.trim()||state?.nickname||playerName||'Uczeń';playerName=name;const r=await playCall('start',{nickname:name});if(!r)return;state=r;storeAttempt();playing=true;waitingNext=false;renderQuestion();if(r.kind==='dice')return;clearInterval(timer);timer=setInterval(async()=>{if(!playing||busy||!state||(!active()&&!usesPairBoard(state.kind))||waitingNext)return;try{const next=await playCall('pulse');if(!next||!player)return;state=next;if(next.finished_at&&!waitingNext)renderQuestion();const label=player.querySelector('.hw-player-body>p');if(label&&usesPairBoard(state.kind))label.textContent=matchProgress();else if(label&&state.kind!=='saper')label.textContent=state.correct+' poprawnych · '+state.position+' odpowiedzi · '+state.active_seconds+' s aktywnej gry';}catch(e){if(/wygasł/.test(e.message))expired(e.message);else{const out=player.querySelector('[data-hw-status]');if(out)out.textContent='Połączenie przerwane. Postęp jest zapisany. '+e.message;}}},usesPairBoard(r.kind)&&r.goal==='time'?1000:5000);}
+ async function openPlayer(code,nickname,online=false){if(!/^[a-f0-9]{64}$/.test(code||''))return;if(player){stopDice();player.close();}playerRevision++;playerName='';playerCode=code;guest=token(code);state=null;waitingNext=false;player=dialog(online?'Gra online':'Homework',true);player.dataset.onlinePractice=String(online);player.classList.add('hw-game-play');const current=player;current.addEventListener('click',e=>{if(!waitingNext||!current.open||current!==[...document.querySelectorAll('dialog[open]')].at(-1)||e.target.closest('header,button,input,textarea,select,a')||window.getSelection()?.toString())return;const next=current.querySelector('[data-hw-next]');if(next){e.preventDefault();e.stopPropagation();next.click();}},{capture:true});player.append(statusNode());try{const info=await rpc('info',{code});if(player!==current)return;current.dataset.kind=info.kind||'quiz';const header=current.querySelector('header'),heading=header.querySelector('h2'),icon=n('img');icon.src=info.kind==='dice'?'assets/game-icons/dice.webp':info.kind==='saper'?'assets/sbh-bomb-watercolor.png':(window.TooweeGameCards?.config[info.kind]?.icon||'assets/game-icons/'+(info.kind||'quiz')+'.webp');if(info.kind==='saper'){current.dataset.dismissible='false';current.querySelector(':scope>.tw-dialog-x')?.remove();}icon.alt='';heading.textContent=info.kind==='dice'?'Magic Dice':info.kind==='saper'?'Saper':info.kind==='write'?'Wpisz słówko':usesPairBoard(info.kind)?names[info.kind]:'Wybierz tłumaczenie';header.prepend(icon);const help=button('Jak grać?',()=>{if(info.kind==='dice'){window.TooweeMagicDice.showHelp();return;}const d=dialog('Jak grać?');d.append(n('p',info.kind==='memory'?'Odkrywaj po dwie karty. Znajdź słówko i jego odpowiednik.':info.kind==='match'?'Wybierz słówko z jednej kolumny i jego odpowiednik z drugiej. Dopasowane pary znikają z planszy.':info.kind==='saper'?'Wybierz pole, odpowiedz na pytanie, a potem zobacz, czy pod polem jest bomba. Komputer losuje następne wolne pole. Wygrywa gracz z mniejszą liczbą bomb. Poprawność odpowiedzi nie wpływa na ukryte pola.':info.kind==='write'&&online?'Wpisz odpowiedź i zatwierdź. Po sprawdzeniu ćwiczenie samo przejdzie dalej.':info.kind==='write'?'Wpisz odpowiedź i zatwierdź. Po sprawdzeniu kliknij dowolne miejsce ekranu, aby przejść dalej.':'Wybierz właściwe tłumaczenie. Możesz używać klawiszy 1–4. Po sprawdzeniu kliknij dowolne miejsce ekranu lub naciśnij Enter, aby przejść dalej.'));});header.insertBefore(help,header.lastElementChild);header.lastElementChild.textContent='Zakończ';header.lastElementChild.setAttribute('aria-label',online?'Zakończ ćwiczenie':'Zakończ Homework');const description=n('div',undefined,'hw-game-description');description.append(n('strong',info.title));if(usesPairBoard(info.kind))description.append(n('p',(info.goal==='time'?'Limit czasu · '+info.goal_value/60+' min':'Liczba słówek · '+info.goal_value)+(!online?' · Termin: '+pretty(info.deadline):'')));else if(!online)description.append(n('p',goals[info.goal]+(info.goal==='game'?'':': '+(info.goal==='time'?info.goal_value/60+' min':info.goal_value))+' · Termin: '+pretty(info.deadline)));player.append(description);const body=n('section',undefined,'hw-player-body');player.append(body);if(info.expired){expired('Link do pracy domowej wygasł.');return;}
   const form=n('form'),name=field(form,'Twoje imię',n('input'));name.name='nickname';name.required=true;name.maxLength=50;name.autocomplete='given-name';const go=n('button','Rozpocznij / kontynuuj');go.type='submit';form.append(go);body.append(form,n('p','Wróć na tej samej przeglądarce, aby kontynuować jako gość. Zaloguj się, aby wyniki były dostępne na Twoim koncie.'));form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;go.disabled=true;try{await startAttempt();}catch(error){current.querySelector('[data-hw-status]').textContent=error.message;}finally{go.disabled=false;}};
   if(nickname){name.value=nickname;form.requestSubmit();}
   if(!account?.userId)body.append(button('Zaloguj się',()=>{player.close();document.getElementById('authLoginTab').click();document.getElementById('loginEmail').focus();}));
