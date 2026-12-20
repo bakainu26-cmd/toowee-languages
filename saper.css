@@ -44,3 +44,15 @@
 @keyframes saper-wave-clover{0%,100%{transform:rotate(0)}15%,55%{transform:rotate(-14deg)}35%,75%{transform:rotate(14deg)}}
 @media(max-height:650px){.saper-cat-animation .saper-lucky-cat{width:160px;height:160px}}
 @media(prefers-reduced-motion:reduce){.saper-cat-animation{animation-duration:.01s}.saper-cat-animation .saper-clover{animation:none}}
+
+/* Keep the question, revealed answer and outcome in the same frame. */
+#question {
+  box-sizing: border-box;
+  height: min(480px, calc(100dvh - 32px));
+  align-content: safe center;
+  overflow: auto;
+  scrollbar-gutter: stable both-edges;
+}
+#question :is(#questionTitle, #prompt, #outcome) {
+  overflow-wrap: anywhere;
+}
