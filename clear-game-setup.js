@@ -31,7 +31,14 @@
   if(endMode&&minutes&&count){modes=el('div',null,'toowee-duration-modes');countMode=button(kind==='collections'?'Liczba rund':'Liczba pytań',()=>{endMode.value=kind==='collections'?'rounds':'words';endMode.dispatchEvent(new Event('change',{bubbles:true}));});timeMode=button('Czas',()=>{endMode.value='timer';endMode.dispatchEvent(new Event('change',{bubbles:true}));});countMode.dataset.durationMode='count';timeMode.dataset.durationMode='timer';modes.append(countMode,timeMode);countPane=el('div',null,'toowee-duration-field');timePane=el('div',null,'toowee-duration-field');for(const [control,pane]of [[count,countPane],[minutes,timePane]]){const node=control.parentElement;moved.push({node,parent:node.parentNode,next:node.nextSibling});pane.append(node);}endParent.hidden=true;duration.append(modes);countPane.prepend(choices);duration.append(countPane,timePane);const label=countPane.querySelector('label[for="sophieCount"]');if(label)label.textContent='Liczba pytań';}else if(count&&['sbh','saper'].includes(kind)){const field=count.parentElement;moved.push({node:field,parent:field.parentNode,next:field.nextSibling});duration.append(field);}
   if(kind==='saper'){choices.hidden=true;duration.querySelector('h4').textContent='Plansza i bomby';const bombs=settings.querySelector('#saperBombs');if(bombs){const field=bombs.parentElement;moved.push({node:field,parent:field.parentNode,next:field.nextSibling});duration.append(field);}}
   if(context.deliveryMode!=='online'){
-   const playerBox=settings.querySelector('#magicDiceClassroomPlayers,.sbh-player-fields');if(playerBox&&!playerBox.hidden){const panel=el('section',null,'toowee-player-panel');panel.append(el('h4','Gracze i drużyny'));if(playerBox.classList.contains('sbh-player-fields')){const playerField=[...settings.querySelectorAll('label')].find(x=>x.textContent.includes('Liczba graczy / drużyn'));if(playerField){moved.push({node:playerField,parent:playerField.parentNode,next:playerField.nextSibling});panel.append(playerField);}}moved.push({node:playerBox,parent:playerBox.parentNode,next:playerBox.nextSibling});panel.append(playerBox);root.insertBefore(panel,advanced);}
+   const playerBox=settings.querySelector('[data-player-roster]');
+   if(playerBox&&!playerBox.hidden){
+    const panel=el('section',null,'toowee-player-panel');
+    panel.append(el('h4','Gracze i drużyny'));
+    moved.push({node:playerBox,parent:playerBox.parentNode,next:playerBox.nextSibling});
+    panel.append(playerBox);
+    root.insertBefore(panel,advanced);
+   }
   }
   const key=owner?'toowee-game-setup:'+owner+':'+kind+':'+(context.profile_id||context.group_id||'general'):null;
   const controls=[...root.querySelectorAll('input[id],select[id]')].filter(i=>!['file','password'].includes(i.type)&&!i.id.match(/Language|Scope|Folder|PlayerNames/));
