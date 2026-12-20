@@ -428,8 +428,15 @@
     rounds.type='number';rounds.min=1;rounds.max=5;rounds.value=1;rounds.required=true;
     const duration=field(form,'Sekundy na rundę',node('input'));
     duration.type='number';duration.min=15;duration.max=180;duration.value=60;duration.required=true;
-    const names=mode==='classroom'?field(form,'Imiona graczy, po jednym w wierszu',node('textarea')):null;
-    if(names){names.rows=3;names.placeholder='Ania\nKuba';names.required=true;}
+    const names=mode==='classroom'?node('div'):null;
+    if(names){
+      const roster=node('div');
+      roster.dataset.playerRoster='';
+      const count=field(roster,'Liczba graczy / drużyn',node('input'));
+      count.type='number';count.min=2;count.max=24;count.value=2;count.required=true;
+      roster.append(names);form.append(roster);
+      window.mountGamePlayerNames(count,names,{required:true,maxLength:32});
+    }
     const wordsEditor=node('details',undefined,'pictionary-word-picker');
     const choices=node('div',undefined,'pictionary-word-options'),filter=node('input');filter.type='search';filter.placeholder='Szukaj słówka';filter.setAttribute('aria-label','Szukaj słówka do gry');
     const wordHeading=node('summary','Wybierz konkretne słowa');
@@ -505,8 +512,8 @@
       event.preventDefault();
       const words=scoped().filter(w=>!excluded.has(normalize(w.word))).map(w=>w.word.trim());
       if(words.length<3||words.length>500||submit.disabled)return;
-      const players=names?.value.split('\n').map(n=>n.trim()).filter(Boolean);
-      if(players&&(players.length<2||players.length>24||new Set(players.map(normalize)).size!==players.length||players.some(n=>n.length>32))){
+      const players=names?[...names.querySelectorAll('input')].map(input=>input.value.trim()):null;
+      if(players&&(players.length<2||players.length>24||new Set(players.map(normalize)).size!==players.length||players.some(n=>!n||n.length>32))){
         footerNotice.textContent='Wpisz od 2 do 24 różnych imion (do 32 znaków każde).';return;
       }
       if(mode==='classroom'){startClassroom(words,players,Number(rounds.value),Number(duration.value));return;}
