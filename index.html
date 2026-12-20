@@ -137,7 +137,7 @@ body:has(#accountPanel:not([hidden]) :is(#signedOut, #passwordRecovery):not([hid
   font-size: clamp(26px, 3.2vw, 46px);
   overflow-wrap: anywhere;
 }
-#gameQuizOptions > button,
+#gameQuiz #gameQuizOptions > button,
 .hw-game-play[data-kind=quiz] .hw-answers > .hw-quiz-option {
   min-height: clamp(60px, 8vh, 84px);
   padding: 14px;
@@ -145,13 +145,13 @@ body:has(#accountPanel:not([hidden]) :is(#signedOut, #passwordRecovery):not([hid
   border-color: #cbb9aa !important;
   color: #512b4f !important;
 }
-#gameQuizOptions > button.matched,
+#gameQuiz #gameQuizOptions > button.matched,
 .hw-game-play[data-kind=quiz] .hw-answers > .hw-quiz-option.hw-answer-correct {
   background: #bce5c5 !important;
   border-color: #347545 !important;
   color: #184528 !important;
 }
-#gameQuizOptions > button.incorrect,
+#gameQuiz #gameQuizOptions > button.incorrect,
 .hw-game-play[data-kind=quiz] .hw-answers > .hw-quiz-option.hw-answer-wrong {
   background: #f5bfc7 !important;
   border-color: #a63e52 !important;
