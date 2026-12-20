@@ -90,18 +90,23 @@
   }
   function startClassroom(words, names, rounds, seconds) {
     reset();
-    classroom = {words};
+    classroom = {words, used:new Set()};
     const players=names.map((name,index)=>({id:String(index),name,points:0}));
-    state={players,seconds,total:names.length*rounds,turn:0,host:true};
+    state={players,seconds,total:Math.min(names.length*rounds,words.length),turn:0,host:true};
     nextClassroom();
     watch();
     open();
+  }
+  function classroomChoices(words, used, previous){
+    const available=words.filter(word=>!used.has(word));
+    const fresh=sample(available.filter(word=>!previous.includes(word)));
+    return fresh.concat(sample(available.filter(word=>previous.includes(word)),3-fresh.length));
   }
   function nextClassroom() {
     if (state.turn===state.total) { state.phase='finished';state.deadline=null;return; }
     state.turn++;
     Object.assign(state,{phase:'handoff',drawer:state.players[(state.turn-1)%state.players.length].id,
-      answer:null, choices:sample(classroom.words),strokes:[],messages:[],deadline:null});
+      answer:null, choices:classroomChoices(classroom.words,classroom.used,state.choices||[]),strokes:[],messages:[],deadline:null});
   }
   function awardClassroom(id) {
     const player=state.players.find(item=>item.id===id && item.id!==state.drawer);
@@ -114,7 +119,12 @@
   function applyLocal(action, payload) {
     switch(action) {
       case 'ready': state.phase='choose';break;
-      case 'choose': state.answer=state.choices[payload.choice];state.phase='draw';state.deadline=new Date(Date.now()+state.seconds*1000).toISOString();break;
+      case 'choose': {
+        const word=state.choices[payload.choice];
+        if(state.phase!=='choose'||!word||classroom.used.has(word))break;
+        classroom.used.add(word);
+        state.answer=word;state.phase='draw';state.deadline=new Date(Date.now()+state.seconds*1000).toISOString();break;
+      }
       case 'stroke': if(secondsLeft())state.strokes.push(payload.stroke);break;
       case 'clear': state.strokes=[];break;
       case 'award': if(state.phase==='draw')awardClassroom(payload.player);break;
