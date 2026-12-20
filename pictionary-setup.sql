@@ -18,6 +18,7 @@ create table if not exists toowee_pictionary_private.rooms (
  messages jsonb not null default '[]'
 );
 alter table toowee_pictionary_private.rooms enable row level security;
+alter table toowee_pictionary_private.rooms add column if not exists used_words text[] not null default '{}';
 
 -- Guest identities are secret, per-room capabilities. Public snapshots never include them.
 create or replace function public.toowee_pictionary(action text, payload jsonb)
@@ -28,7 +29,7 @@ declare
  guest text:=payload->>'token';
  room_code text:=upper(payload->>'code');
  actor text; drawer text; winner text; entry jsonb; name text; guess text;
- is_host boolean; player_count integer; idx integer; turn_number integer;
+ is_host boolean; player_count integer; idx integer; turn_number integer; total_turns integer;
 begin
  if action='create' then
   if not exists(select 1 from public.toowee_accounts where id=who and role in ('teacher','admin')) then raise exception 'Tylko nauczyciel może tworzyć pokoje.'; end if;
@@ -78,6 +79,7 @@ begin
   raise exception 'Najpierw dołącz do pokoju.';
  end if;
  player_count:=jsonb_array_length(r.players);
+ total_turns:=least(player_count*r.rounds,jsonb_array_length(r.words));
  if player_count>0 then drawer:=r.players->(greatest(0,r.turn-1)%player_count)->>'id'; end if;
  if action in ('start','next','skip','finish') and not is_host and actor is distinct from drawer then
   raise exception 'Ta akcja jest dostępna tylko dla prowadzącego lub rysującego.';
@@ -91,15 +93,24 @@ begin
   if action='skip' and r.phase not in ('choose','draw') then raise exception 'Nie ma rundy do pominięcia.'; end if;
   if action='skip' then
    r.phase:='result';r.deadline:=null;
-  elsif r.turn>=player_count*r.rounds then
+  elsif r.turn>=total_turns then
    r.phase:='finished';r.deadline:=null;r.answer:=null;
   else
-   r.turn:=r.turn+1;
-   r.phase:='choose';r.answer:=null;r.deadline:=null;r.strokes:='[]';r.messages:='[]';
-   select jsonb_agg(w) into r.choices from (
-    select w from (select distinct on (lower(trim(word))) trim(word) as w from jsonb_array_elements_text(r.words) word order by lower(trim(word))) unique_words
-    order by random() limit 3
+   if r.answer is not null and not (lower(trim(r.answer))=any(r.used_words)) then
+    r.used_words:=array_append(r.used_words,lower(trim(r.answer)));
+   end if;
+   select coalesce(jsonb_agg(w order by shown,draw_order),'[]') into r.choices from (
+    select w, r.choices ? w as shown, random() as draw_order
+    from (select distinct on (lower(trim(word))) trim(word) as w from jsonb_array_elements_text(r.words) word order by lower(trim(word))) unique_words
+    where not (lower(w)=any(r.used_words))
+    order by shown,draw_order limit 3
    ) picked;
+   if jsonb_array_length(r.choices)=0 then
+    r.phase:='finished';r.deadline:=null;r.answer:=null;
+   else
+    r.turn:=r.turn+1;
+    r.phase:='choose';r.answer:=null;r.deadline:=null;r.strokes:='[]';r.messages:='[]';
+   end if;
   end if;
  elsif action in ('choose','stroke','clear','guess','award') then
   turn_number:=coalesce((payload->>'turn')::integer,-1);
@@ -107,8 +118,10 @@ begin
   if action='choose' then
    idx:=coalesce((payload->>'choice')::integer,-1);
    if actor is null or actor is distinct from drawer or r.phase<>'choose' then raise exception 'Hasło wybiera rysujący.'; end if;
-   if idx not between 0 and 2 then raise exception 'Wybierz jedno z trzech słów.'; end if;
-   r.answer:=r.choices->>idx;r.phase:='draw';r.deadline:=clock_timestamp()+make_interval(secs=>r.seconds);
+   if idx<0 or idx>=jsonb_array_length(r.choices) then raise exception 'Wybierz jedno z dostępnych słów.'; end if;
+   r.answer:=r.choices->>idx;
+   r.used_words:=array_append(r.used_words,lower(trim(r.answer)));
+   r.phase:='draw';r.deadline:=clock_timestamp()+make_interval(secs=>r.seconds);
   else
    if r.phase<>'draw' or (action<>'award' and r.deadline<=clock_timestamp()) then raise exception 'Ta runda już się skończyła.'; end if;
    if action in ('stroke','clear','award') and (actor is null or actor is distinct from drawer) then raise exception 'Ta akcja należy do rysującego.'; end if;
@@ -153,11 +166,11 @@ begin
  end if;
  if action not in ('read','create') then
   update toowee_pictionary_private.rooms set players=r.players,phase=r.phase,turn=r.turn,choices=r.choices,
-    answer=r.answer,deadline=r.deadline,strokes=r.strokes,messages=r.messages where code=r.code;
+    answer=r.answer,deadline=r.deadline,strokes=r.strokes,messages=r.messages,used_words=r.used_words where code=r.code;
  end if;
  if player_count>0 then drawer:=r.players->(greatest(0,r.turn-1)%player_count)->>'id'; end if;
  return jsonb_build_object('code',r.code,'host',is_host,'me',actor,'drawer',drawer,'phase',r.phase,
-  'turn',r.turn,'total',player_count*r.rounds,'seconds',r.seconds,'deadline',r.deadline,
+  'turn',r.turn,'total',total_turns,'seconds',r.seconds,'deadline',r.deadline,
   'players',(select coalesce(jsonb_agg(p-'token'-'account' order by ordinal),'[]') from jsonb_array_elements(r.players) with ordinality as elem(p,ordinal)),
   'choices',case when actor=drawer and r.phase='choose' then r.choices else '[]'::jsonb end,
   'answer',case when r.phase='result' or (r.phase='draw' and (actor=drawer or r.deadline<=clock_timestamp())) then r.answer end,
