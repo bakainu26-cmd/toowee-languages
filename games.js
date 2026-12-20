@@ -128,7 +128,10 @@
     for(const button of el('gameQuizOptions').children){button.disabled=true;button.classList.toggle('matched',button.dataset.id===word.id);button.classList.toggle('incorrect',button.dataset.id===chosenId&&!correct);}
     el('gameWriteAnswer').disabled=true;el('checkGameWrite').disabled=true;
     const answerText=el('gameDirection').value==='toTarget' ? word.word+(word.reading&&activeLanguage==='Japanese'?' ('+word.reading+')':'') : word.translation;
-    el('gameQuizFeedback').textContent=(correct?'✓ Dobrze! ':'✗ Tym razem nie. ')+'Poprawna odpowiedź: '+answerText;window.TooWeeTools?.renderForSide?.(el('gameQuizFeedback'),word,el('gameDirection').value==='toTarget'?'target':'translation');
+    if(kind==='quiz'&&correct){el('gameQuizFeedback').textContent='✓ Dobrze!';}
+    else {
+      el('gameQuizFeedback').textContent=(correct?'✓ Dobrze! ':'✗ Tym razem nie. ')+'Poprawna odpowiedź: '+answerText;window.TooWeeTools?.renderForSide?.(el('gameQuizFeedback'),word,el('gameDirection').value==='toTarget'?'target':'translation');
+    }
     el('gameScore').textContent='Odpowiedzi: '+(questionIndex+1)+' / '+questions.length+' · Punkty: '+score;
     if(questionIndex===questions.length-1)finish('Twój wynik: '+score+' / '+questions.length+' ('+Math.round(100*score/questions.length)+'%).');
     else {el('nextGameQuestion').hidden=false;el('nextGameQuestion').disabled=false;}
