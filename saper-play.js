@@ -8,6 +8,14 @@ function reveal(){if(!core.reveal(s))return;animating=true;question.classList.ad
 function continueButton(){const b=n('button','Dalej');b.className='saper-continue';b.onclick=reveal;$('answers').append(b);return b;}
 function openQuestion(i){if(!core.pick(s,i))return;const q=s.tiles[i].question;question.classList.remove('showing-result');$('prompt').hidden=false;$('questionTitle').textContent=s.players[s.turn]+' · Pole '+(i+1);$('prompt').textContent=q.prompt;$('answers').replaceChildren();$('answers').hidden=false;$('outcome').replaceChildren();$('image').replaceChildren();$('next').hidden=true;try{window.opener?.TooWeeTools?.renderForSide($('image'),{image:q.image,word:q.prompt},q.prompt_side||'target','games',q.image_placement||'target');}catch{}const show=n('button','Pokaż odpowiedź');show.onclick=()=>{show.disabled=true;const solution=n('p',q.answer||'Brak zapisanej odpowiedzi — odpowiedź ocenia nauczyciel.');solution.className='saper-model-answer';$('answers').append(solution);continueButton().focus();};$('answers').append(show);draw();question.showModal();}
 $('next').onclick=()=>{if(animating||!core.next(s))return;question.close();draw();};question.addEventListener('cancel',e=>e.preventDefault());$('help').onclick=()=>$('instructions').showModal();$('closeHelp').onclick=()=>$('instructions').close();$('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.();};$('exit').onclick=()=>{if(s&&s.phase!=='end'&&!confirm('Zakończyć grę?'))return;location.replace(new URL('index.html',location.href).href);};
+question.addEventListener('click',event=>{
+ if(!question.open||event.target.closest('button,a,input,select,textarea,label')||window.getSelection()?.toString())return;
+ const next=$('next');
+ const action=question.classList.contains('showing-result')
+  ?(!next.hidden&&!animating?next:null)
+  :$('answers').querySelector('.saper-continue');
+ action?.click();
+});
 window.addEventListener('pagehide',()=>{clearTimeout(revealTimer);animating=false;});
 try{const key=new URLSearchParams(location.search).get('data');if(!/^toowee-saper-[0-9a-f-]{36}$/.test(key||''))throw Error('Otwórz Sapera z generatora gier.');const data=JSON.parse(localStorage.getItem(key)||'null');if(!data||Date.now()-data.created>3600000)throw Error('Konfiguracja wygasła. Uruchom grę ponownie z generatora.');s=core.create(data);localStorage.removeItem(key);draw();}catch(e){$('status').textContent=e.message;}
 })();
