@@ -236,3 +236,31 @@ body[data-portal-mode=teacher] #teacherControls .toowee-material-tabs button{min
 #teacherGameCatalog .toowee-clear-setup{position:fixed;inset:0;z-index:95;max-width:none;width:100%;height:100dvh;overflow:auto;align-content:start;margin:0;border-radius:0;padding:clamp(12px,2vw,28px)}
 #teacherGameCatalog .toowee-clear-setup:has(#games.activity-playing){z-index:89}
 #teacherGameCatalog .toowee-clear-setup #magicDiceShareResult:not([hidden]){width:100%;max-width:780px;margin:auto;overflow-wrap:anywhere}
+
+/* Keep Saper's full-screen setup header and controls inside the viewport. */
+#teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]{
+ box-sizing:border-box;
+ grid-auto-rows:max-content;
+ gap:12px;
+ overscroll-behavior:contain;
+}
+#teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]>.toowee-setup-heading{
+ position:relative;
+ inset:auto;
+ align-self:start;
+ min-height:0;
+}
+#teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]>.toowee-setup-heading>img{
+ width:60px;
+ height:60px;
+ box-sizing:border-box;
+ object-fit:contain;
+}
+#teacherGameCatalog .toowee-clear-setup[data-game-ui-kind="saper"]>.toowee-setup-footer{
+ position:sticky!important;
+ bottom:0;
+ z-index:2;
+ background:#fff9f3!important;
+ padding:8px 10px 12px!important;
+ border-radius:14px;
+}
