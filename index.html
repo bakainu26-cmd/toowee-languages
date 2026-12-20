@@ -60,7 +60,55 @@ body[data-portal-mode=teacher] #portalRefresh,body[data-portal-mode=teacher] #te
 .toowee-pastel-dice-icon::before,.toowee-pastel-dice-icon::after{content:"";position:absolute;width:1.12em;height:1.12em;border-radius:.24em;border:1px solid #ae91c5;box-shadow:0 2px 4px #5c41672b}
 .toowee-pastel-dice-icon::before{left:.12em;top:.32em;transform:rotate(-13deg);background:radial-gradient(circle at 28% 28%,#644978 0 7%,transparent 9%),radial-gradient(circle at 72% 72%,#644978 0 7%,transparent 9%),#e8d4f5}
 .toowee-pastel-dice-icon::after{right:.12em;top:.08em;transform:rotate(12deg);background:radial-gradient(circle at 25% 25%,#6c527b 0 6%,transparent 8%),radial-gradient(circle at 75% 25%,#6c527b 0 6%,transparent 8%),radial-gradient(circle at 50% 50%,#6c527b 0 6%,transparent 8%),radial-gradient(circle at 25% 75%,#6c527b 0 6%,transparent 8%),radial-gradient(circle at 75% 75%,#6c527b 0 6%,transparent 8%),#f9d9e6}
-</style><link rel="stylesheet" href="material-action-tiles.css?v=20261215equalfolders"><link rel="stylesheet" href="directory-search.css?v=1"><link rel="stylesheet" href="game-icons.css?v=20261119shared"><link rel="stylesheet" href="game-directory-views.css?v=20261113profilegames"><link rel="stylesheet" href="teacher-source-picker.css?v=2"><link rel="stylesheet" href="teacher-game-setup.css?v=20261220saperlayout"><link rel="stylesheet" href="online-lobby.css?v=20261216invitecards"><style>.teacher-word-correction{display:grid;gap:12px;width:100%;padding:16px;border:1px solid #d7bfdf;border-radius:16px;background:#fffaf4}.teacher-word-correction label{display:grid;gap:6px}.teacher-word-correction input{width:100%;box-sizing:border-box;min-height:46px}.teacher-word-correction button[type=submit]{background:#68375f;color:white}.material-word-card:has(.teacher-word-correction){display:block}</style><link rel="stylesheet" href="classroom-tools.css?v=20261111c"><link rel="stylesheet" href="game-answers.css?v=1"><link rel="stylesheet" href="game-join.css?v=20261216fullgame"><link rel="stylesheet" href="game-ui.css?v=20261216fullgame"><link rel="stylesheet" href="question-engine.css?v=20261119formats"><link rel="stylesheet" href="image-library.css?v=20261121progress"><link rel="stylesheet" href="saper-homework.css?v=20261219classroom"></head><body>
+</style><link rel="stylesheet" href="material-action-tiles.css?v=20261215equalfolders"><link rel="stylesheet" href="directory-search.css?v=1"><link rel="stylesheet" href="game-icons.css?v=20261119shared"><link rel="stylesheet" href="game-directory-views.css?v=20261113profilegames"><link rel="stylesheet" href="teacher-source-picker.css?v=2"><link rel="stylesheet" href="teacher-game-setup.css?v=20261220saperlayout"><link rel="stylesheet" href="online-lobby.css?v=20261216invitecards"><style>.teacher-word-correction{display:grid;gap:12px;width:100%;padding:16px;border:1px solid #d7bfdf;border-radius:16px;background:#fffaf4}.teacher-word-correction label{display:grid;gap:6px}.teacher-word-correction input{width:100%;box-sizing:border-box;min-height:46px}.teacher-word-correction button[type=submit]{background:#68375f;color:white}.material-word-card:has(.teacher-word-correction){display:block}</style><link rel="stylesheet" href="classroom-tools.css?v=20261111c"><link rel="stylesheet" href="game-answers.css?v=1"><link rel="stylesheet" href="game-join.css?v=20261216fullgame"><link rel="stylesheet" href="game-ui.css?v=20261216fullgame"><link rel="stylesheet" href="question-engine.css?v=20261119formats"><link rel="stylesheet" href="image-library.css?v=20261121progress"><link rel="stylesheet" href="saper-homework.css?v=20261219classroom"><style id="guest-account-theme">
+body:has(#accountPanel:not([hidden]) :is(#signedOut, #passwordRecovery):not([hidden])) {
+  --guest-cream: #faf4eb;
+  --guest-paper: #fffaf4;
+  --guest-plum: #65385f;
+  --guest-ink: #452541;
+  --guest-muted: #70566c;
+  --guest-lavender: #eee2ef;
+  --guest-line: #d7c3d6;
+  min-height: 100dvh;
+  background: var(--guest-cream);
+  color: var(--guest-ink);
+  & .site-header {
+  background: linear-gradient(110deg, var(--guest-paper), var(--guest-lavender));
+  border-color: var(--guest-line);
+}
+  & :is(.site-brand-title h1, #accountPanel h2, #accountPanel h3) {
+  color: var(--guest-ink);
+  font-family: Georgia, serif;
+}
+  & :is(.site-brand-title small, #accountPanel p:not(.error)) {
+  color: var(--guest-muted);
+}
+  & #accountPanel {
+  background: var(--guest-paper);
+  border-color: var(--guest-line);
+  border-top-color: var(--guest-plum);
+  box-shadow: 0 4px 18px #4525410d;
+}
+  & :is(#storageBadge, .collection-entry button, #accountPanel button.alt) {
+  background: var(--guest-lavender);
+  color: var(--guest-ink);
+}
+  & #accountPanel button:not(.alt) {
+  background: var(--guest-plum);
+  color: white;
+}
+  & #accountPanel :is(input, select) {
+  background: #fffcf8;
+  border-color: var(--guest-line);
+  color: var(--guest-ink);
+}
+  & :is(.site-header, .collection-entry, #accountPanel) :focus-visible {
+  outline: 3px solid #95638f;
+  outline-offset: 2px;
+}
+}
+</style>
+</head><body>
 <div id="tooweeStartup" role="status"><img src="assets/toowee-logo.webp" alt="TooWee Languages" width="100" height="100"><span>Ładowanie…</span></div>
 <header class="site-header"><button type="button" class="site-logo-button" onclick="tab('dashboard')" aria-label="TooWee Languages — wróć na pulpit"><img src="assets/toowee-logo.webp" width="96" height="96" alt="TooWee Languages — Magda z Sofi na głowie"></button><div class="site-brand-title"><h1>TooWee Languages</h1><small>by Magdalena Tułacz</small></div><span class="tag" id="storageBadge">Zaloguj się, aby zapisywać</span></header>
 <main>
