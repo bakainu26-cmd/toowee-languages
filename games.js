@@ -158,8 +158,7 @@
     const url=await window.MagicDiceClassroom.create({exercise_set_id:window.tooweeTeacherGameContext?.exercise_set_id,language:activeLanguage,words,size:Number(el('magicDiceSize').value),quota:Number(el('magicDiceQuota').value),direction:el('gameDirection').value},account.client,account.userId,shareResult);
     window.appendGameInvitation?.(shareResult,{kind:'dice',code:new URL(url).searchParams.get('room'),link:url});
   }catch(error){const errorNote=document.createElement('p');errorNote.textContent=error.message;shareResult.append(errorNote);}finally{shareDice.disabled=!canPlay();}};
-  function updateDicePlayerNames(){const host=el('magicDicePlayerNames'),old=[...host.querySelectorAll('input')].map(x=>x.value),n=Math.max(1,Math.min(12,Number(el('magicDicePlayerCount').value)||2));host.replaceChildren();for(let i=0;i<n;i++){const field=document.createElement('input');field.type='text';field.placeholder='Imię gracza '+(i+1);field.setAttribute('aria-label','Imię gracza '+(i+1));field.value=old[i]||'';field.style.maxWidth='180px';host.append(field);}}
-  el('magicDicePlayerCount').addEventListener('input',updateDicePlayerNames);updateDicePlayerNames();
+  window.mountGamePlayerNames?.(el('magicDicePlayerCount'),el('magicDicePlayerNames'));
   function startGame(){
     if(!canPlay()||(window.tooweeView==='teacher'&&window.tooweeTeacherGameContext?.deliveryMode==='online'))return;resetGame();const folder=el('gameFolder').value;
     const seenWords=new Set(),seenTranslations=new Set(),normalize=s=>s.trim().normalize('NFKC').toLocaleLowerCase();

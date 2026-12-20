@@ -209,7 +209,22 @@ body[data-portal-mode=teacher] #teacherControls .toowee-material-tabs button{min
 .toowee-clear-setup .toowee-setup-actions{width:min(100%,780px);margin:auto;justify-content:center}
 .toowee-clear-setup .toowee-setup-actions button{background:linear-gradient(180deg,#9c538a,#65295f 88%)!important;border:1px solid #b67ead!important;border-radius:20px!important;box-shadow:0 4px 0 #541b50!important;color:#fff!important;min-height:56px!important;font:750 clamp(17px,2vw,25px) system-ui,sans-serif!important}
 .toowee-clear-setup button:disabled{opacity:.55;cursor:not-allowed}
-.toowee-clear-setup .toowee-player-panel :is(#magicDicePlayerNames,.sbh-player-fields){display:flex;gap:8px;flex-wrap:wrap}
+[data-player-roster] .game-player-count {
+ display:block;
+ width:100px;
+ max-width:100%;
+}
+[data-player-roster] .game-player-names {
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin-top:8px;
+}
+[data-player-roster] .game-player-names > input {
+ box-sizing:border-box;
+ width:180px;
+ max-width:100%;
+}
 .toowee-clear-setup .toowee-player-panel input{max-width:100%;min-height:36px}
 .toowee-clear-setup .toowee-material-browser:not([hidden]){max-height:300px;overflow:auto}
 .toowee-clear-setup .toowee-material-browser .toowee-material-tabs button{min-height:48px!important;flex-direction:row!important;padding:6px!important}
