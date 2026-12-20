@@ -37,3 +37,38 @@ body[data-portal-mode=teacher] #teacherControls .material-view[data-material-kin
   overflow:auto;
   overflow-wrap:anywhere;
 }
+
+body[data-portal-mode=teacher] #studentProfileWorkspace [aria-label="Profil ucznia"] > #profileSettingsTab::before {
+  content: "⚙︎"!important;
+  color: #89648a;
+  font: 24px/26px system-ui, sans-serif;
+  text-align: center;
+}
+
+#profileSettingsActions .student-edit-form {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 44rem;
+  gap: 16px;
+  padding: 6px;
+}
+
+#profileSettingsActions .student-edit-form > label {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+
+#profileSettingsActions .student-edit-form > label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+
+#profileSettingsActions .student-edit-form input[type="checkbox"] {
+  margin: 0;
+}
+
+#profileSettingsActions .student-edit-form > p {
+  margin: 4px 0 0;
+}
