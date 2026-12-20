@@ -1,0 +1,140 @@
+/* Shared form controls and expandable menus across TooWee screens. */
+:root {
+  --tw-menu-ink: #512e4d;
+  --tw-menu-paper: #fffaf4;
+  --tw-menu-border: #d7c3d6;
+  --tw-menu-active: #eee2ef;
+  --tw-menu-focus: #95638f;
+}
+
+:where(label) > :is(select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=hidden])) {
+  margin-block-start: 7px;
+}
+
+.toowee-form-settings :is(label, fieldset) {
+  min-inline-size: 0;
+}
+
+:where(input, select, textarea):focus-visible {
+  outline: 2px solid var(--tw-menu-focus) !important;
+  outline-offset: -2px !important;
+}
+
+select:not([multiple], [size]) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  appearance: none;
+  padding-inline-end: 2.45em !important;
+  border-color: var(--tw-menu-border);
+  border-radius: 12px;
+  background-color: var(--tw-menu-paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23754e70' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right .75em center;
+  background-size: 1em;
+  background-repeat: no-repeat;
+  color: var(--tw-menu-ink);
+}
+
+select:not(:disabled), summary {
+  cursor: pointer;
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple], [size]) {
+    appearance: base-select;
+    padding-inline-end: .85em !important;
+    background-image: none;
+  }
+
+  select:not([multiple], [size])::picker-icon {
+    color: #754e70;
+  }
+
+  select:not([multiple], [size]):open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+    box-sizing: border-box;
+    max-block-size: min(20rem, 55dvh);
+    max-inline-size: calc(100vw - 24px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-block: 5px;
+    padding: 5px;
+    border: 1px solid var(--tw-menu-border);
+    border-radius: 14px;
+    background: var(--tw-menu-paper);
+    color: var(--tw-menu-ink);
+    box-shadow: 0 8px 24px #58335724;
+  }
+
+  select:not([multiple], [size]) option {
+    min-block-size: 40px;
+    padding: .55em .75em;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  select:not([multiple], [size]) option:is(:hover, :focus-visible, :checked) {
+    background: var(--tw-menu-active);
+    color: var(--tw-menu-ink);
+  }
+}
+
+summary::marker {
+  color: #80577c;
+}
+
+:where(.toowee-advanced, .toowee-search-field details) > summary {
+  list-style: none;
+}
+
+:where(.toowee-advanced, .toowee-search-field details) > summary::-webkit-details-marker {
+  display: none;
+}
+
+:where(.toowee-advanced, .toowee-search-field details) > summary::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: .42em;
+  block-size: .42em;
+  margin-inline: .16em .57em;
+  border-inline-end: 2px solid #80577c;
+  border-block-end: 2px solid #80577c;
+  transform: rotate(-45deg);
+  vertical-align: .16em;
+}
+
+:where(.toowee-advanced, .toowee-search-field details)[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.toowee-search-field summary::after {
+  content: none;
+}
+
+.toowee-search-field summary {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+:where(.material-menu-options, .student-profile-options, .wb-card-menu, .toowee-search-options) {
+  max-block-size: min(22rem, 55dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:where(.material-menu-options, .student-profile-options, .wb-card-menu, .toowee-search-options) button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.toowee-setup-heading,
+.toowee-setup-actions {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
