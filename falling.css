@@ -10,7 +10,7 @@
 .fall-heading, .fall-clock {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -19,18 +19,25 @@
 .fall-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .fall-stats > div { padding: 8px 14px; border-radius: 12px; background: #f0e5ef; }
 .fall-stats strong { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
-.fall-clock { margin-bottom: 12px; }
+.fall-clock {
+  width: min(460px, 85%);
+  margin: 0 auto clamp(12px, 3vh, 30px);
+  flex-wrap: nowrap;
+}
+.fall-clock progress { background: #e6d5e4; border-radius: 999px; }
+.fall-clock progress::-webkit-progress-bar { background: #e6d5e4; border-radius: 999px; }
+.fall-clock progress::-webkit-progress-value { background: #a45b83; border-radius: 999px; }
+.fall-clock progress::-moz-progress-bar { background: #a45b83; border-radius: 999px; }
 .fall-clock progress { flex: 1; min-width: 0; height: 12px; accent-color: #925b88; }
 .fall-clock span { min-width: 3ch; text-align: end; font-variant-numeric: tabular-nums; }
 .fall-sky {
+  --fall-travel: clamp(70px, 16vh, 158px);
   position: relative;
-  padding: clamp(12px, 2.5vw, 28px);
+  min-height: clamp(340px, 62vh, 680px);
+  padding: clamp(14px, 3vw, 40px);
   border: 1px solid #e1ccda;
   border-radius: 20px;
-  background:
-    radial-gradient(ellipse at left top, #efd1dc, transparent 41%),
-    radial-gradient(ellipse at right bottom, #e0d9eb, transparent 50%),
-    #fff8f1;
+  background: #fff8f1 url("assets/falling-petal-garden.webp") center / cover no-repeat;
 }
 .fall-word {
   margin: 0 auto 20px;
@@ -40,32 +47,51 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.fall-answers {
+#fallSky > #fallAnswers:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(var(--fall-columns, 3), minmax(0, 1fr));
-  align-items: stretch;
-  gap: clamp(5px, 2vw, 18px);
-  padding: 8px 0 84px;
-  border-bottom: 1px solid #c693ad;
+  align-items: start;
+  gap: clamp(6px, 2.4vw, 30px);
+  max-width: 930px;
+  margin: 0 auto;
+  padding: 8px 0 var(--fall-travel);
 }
-.fall-answer {
-  transform: translateY(var(--fall-distance, 0px));
+#fallAnswers > .fall-answer {
+  --petal-offset: 0px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 100%;
   min-width: 0;
-  min-height: clamp(72px, 13vw, 125px);
-  padding: clamp(6px, 1.6vw, 18px);
-  border: 1px solid #cdaabc;
-  border-radius: 24px 12px 24px 12px;
-  background: linear-gradient(145deg, #fff8ed 72%, #f5dae5);
+  min-height: clamp(92px, 15vw, 175px);
+  margin: 0;
+  padding: clamp(12px, 2.4vw, 28px) clamp(6px, 1.5vw, 20px);
+  transform: translateY(calc(var(--petal-offset) + (var(--fall-travel) - var(--petal-offset)) * var(--fall-progress, 0)));
+  border: 2px solid #c89cb8;
+  border-radius: 22px;
+  background: #fff8eb;
   color: #512e4d;
-  font-size: clamp(15px, 2.8vw, 30px);
+  font-size: clamp(15px, 2.45vw, 31px);
   line-height: 1.32;
   overflow-wrap: anywhere;
-  box-shadow: 0 4px 10px #512e4d14;
+  box-shadow: 0 7px 20px #512e4d20;
 }
-.fall-answer:hover:not(:disabled) { background: #f4e3ed; border-color: #9c698a; }
-.fall-answer:disabled { opacity: 1; cursor: default; }
-.fall-answer.correct { background: #e4efdf; color: #274c2c; border-color: #6b9468; }
-.fall-answer.incorrect { background: #f7e0e5; color: #7d3042; border-color: #b36173; }
+#fallAnswers > .fall-answer:nth-child(2) { --petal-offset: clamp(24px, 5vh, 54px); }
+#fallAnswers > .fall-answer:nth-child(3) { --petal-offset: clamp(12px, 2vh, 25px); }
+#fallAnswers > .fall-answer::before {
+  content: "✿";
+  position: absolute;
+  top: 0;
+  left: 7px;
+  color: #b75583;
+  font-size: clamp(14px, 2.2vw, 26px);
+  pointer-events: none;
+}
+#fallAnswers > .fall-answer:hover:not(:disabled) { background: #f4e3ed; border-color: #9c698a; }
+#fallAnswers > .fall-answer:disabled { opacity: 1; cursor: default; }
+#fallAnswers > .fall-answer.correct { background: #e4efdf; color: #274c2c; border-color: #6b9468; }
+#fallAnswers > .fall-answer.incorrect { background: #f7e0e5; color: #7d3042; border-color: #b36173; }
 .fall-overlay {
   position: absolute;
   inset: 0;
@@ -87,6 +113,6 @@
 .game-type.falling-type { background: #f4e7ef; border-color: #dac2d1; }
 .game-type.falling-type.active { background: #ebd8e9; border-color: #95638f; }
 @media (prefers-reduced-motion: reduce) {
-  .fall-answer { transform: none; }
-  .fall-answers { padding-bottom: 12px; }
+  .fall-sky { --fall-travel: 0px; }
+  #fallAnswers > .fall-answer { transform: none; }
 }
