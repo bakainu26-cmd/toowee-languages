@@ -8,3 +8,7 @@ Every new game must use the approved TooWee composition: game icon and title, tw
 - Store game-specific settings in the right card; do not duplicate material selects there.
 - Call host.tooweeSetupCleanup before leaving or reconstructing a persistent form. It restores native controls and disconnects observers.
 - New games must be checked for reopening, correct selected word IDs, language changes and native submit behavior.
+
+## Imiona graczy i drużyn
+
+Każda gra z listą graczy używa `mountGamePlayerNames(count, host)` do utworzenia opcjonalnych pól i `readGamePlayerNames(host)` przy starcie. Puste pole oraz same spacje dają nazwę `Gracz N`, gdzie N to pozycja na liście. Nie dodawaj walidacji wymagającej podania imienia.

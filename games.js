@@ -172,7 +172,7 @@
     window.openActivityFocus?.('games',names[kind],true,kind);
     status('Grasz: '+names[kind]+(endless?' · Endless. Pula: ':'. W tej grze: ')+pairs.length+' słówek'+(!endless && pairs.length<count?' (tyle jest dostępnych)':'')+'.');
     updateGameControls();
-    if(kind==='dice'){window.TooweeMagicDice.start(pairs,{owner:sessionOwner,language:sessionLanguage,size:el('magicDiceSize').value,quota:el('magicDiceQuota').value,direction:el('gameDirection').value,classroomPlayers:el('magicDiceClassroomPlayers').hidden?null:[...el('magicDicePlayerNames').querySelectorAll('input')].map((input,i)=>input.value.trim()||'Gracz '+(i+1)),onFinish:finish});}
+    if(kind==='dice'){window.TooweeMagicDice.start(pairs,{owner:sessionOwner,language:sessionLanguage,size:el('magicDiceSize').value,quota:el('magicDiceQuota').value,direction:el('gameDirection').value,classroomPlayers:el('magicDiceClassroomPlayers').hidden?null:window.readGamePlayerNames(el('magicDicePlayerNames')),onFinish:finish});}
     else if(kind==='falling'){if(window.TooweeFalling)window.TooweeFalling.start(pairs,{owner:sessionOwner,language:sessionLanguage,direction:el('gameDirection').value,speed:el('fallSpeed').value,mode:el('fallMode').value,onFinish:finish});else status('Odśwież stronę, aby wczytać grę.');}
     else if(kind==='match'){el('gameMatch').hidden=false;renderColumn('gameWords',shuffle(pairs),'left');renderColumn('gameTranslations',shuffle(pairs),'right');el('gameScore').textContent='Pary: 0 / '+pairs.length;}
     else if(kind==='memory'){el('gameMemory').hidden=false;deck=shuffle(pairs.flatMap(word=>[{word,side:'target'},{word,side:'polish'}]));renderMemory();el('gameScore').textContent='Pary: 0 / '+pairs.length;}
