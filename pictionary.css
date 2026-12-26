@@ -141,3 +141,28 @@
  .pictionary-play .pictionary-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(85px,27dvh)}
  .pictionary-play .pictionary-board,.pictionary-play .pictionary-sidebar {padding:8px}
 }
+
+.pictionary-play .pictionary-tools .pictionary-eraser {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  background: #f0e2f0;
+}
+.pictionary-eraser::before {
+  content: "";
+  box-sizing: border-box;
+  width: 29px;
+  height: 17px;
+  border: 2px solid #593451;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #fff5e6 0 36%, #593451 36% 43%, #ffc0af 43%);
+  box-shadow: inset 0 -3px #59345122;
+  transform: rotate(-35deg);
+}
+.pictionary-play .pictionary-tools .pictionary-eraser[aria-pressed=true] {
+  background: #e4c9e6;
+  outline: 2px solid #754775;
+  outline-offset: -2px;
+}
