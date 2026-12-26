@@ -381,7 +381,7 @@
     window.TooWeeGameUI?.GameExit(exit);
     actions.append(button('Jak grać?',()=>{help.hidden=!help.hidden;}),exit);
     const brand=node('div',undefined,'pictionary-brand');
-    const icon=node('img');icon.src='assets/game-icons/pictionary.webp';icon.alt='';
+    const icon=node('img');icon.src=window.TooweeGameCards.iconFor('pictionary');icon.alt='';
     brand.append(icon,node('h2','Pictionary'));
     const round=node('div',undefined,'pictionary-round');
     round.append(node('span','Runda '+state.turn+' / '+state.total),timer);

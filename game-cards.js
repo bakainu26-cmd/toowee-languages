@@ -26,7 +26,13 @@
   if(message){const note=document.createElement('p');note.className='toowee-game-requirements';note.textContent=message;card.insertBefore(note,title.nextSibling);}
   return card;
  }
- window.TooweeGameCards=Object.freeze({config,decorate});
+ function iconFor(kind){return config[kind]?.icon || 'assets/game-icons/'+kind+'.webp';}
+ function createIcon(kind,size=44){
+  const image=document.createElement('img');image.src=iconFor(kind);image.alt='';
+  image.width=size;image.height=size;image.style.objectFit='contain';image.style.verticalAlign='middle';
+  return image;
+ }
+ window.TooweeGameCards=Object.freeze({config,decorate,iconFor,createIcon});
  // Existing student/legacy game selectors keep their handlers and use the same artwork.
  function decorateLegacy(){for(const b of document.querySelectorAll('.game-types .game-type[id^="gameType-"]'))decorate(b,b.id.slice(9));}
  decorateLegacy();
