@@ -290,7 +290,9 @@
       const swatch=button('',()=>{ink=color;erasing=false;updateTools();});
       swatch.style.backgroundColor=color;swatch.setAttribute('aria-label',names[index]);swatch.setAttribute('aria-pressed',String(ink===color));palette.append(swatch);
     }
-    toolbar.append(node('strong','Pisak'),palette,eraser);updateTools();
+    const marker=node('span',undefined,'pictionary-marker-icon');
+    marker.setAttribute('aria-hidden','true');
+    toolbar.append(marker,palette,eraser);updateTools();
     const width=node('input');width.type='range';width.min=1;width.max=24;width.value=thickness;width.oninput=()=>{thickness=Number(width.value);};
     field(toolbar,'Grubość',width);
     toolbar.append(button('Wyczyść tablicę',()=>{if(secondsLeft()){queue=[];pen=null;move('clear');}}));
@@ -375,7 +377,9 @@
     const actions=node('div',undefined,'pictionary-header-actions');
     const help=node('p',classroom?'Rysujący wybiera jedno z trzech haseł. Pozostali zgadują na głos. Rysujący przyznaje punkt za poprawną odpowiedź.':instructions,'pictionary-help');help.hidden=true;
     timer=node('strong');timer.className='pictionary-timer';
-    actions.append(button('Jak grać?',()=>{help.hidden=!help.hidden;}),button('Wyjdź',()=>void leave()));
+    const exit=button('×',()=>void leave());
+    window.TooWeeGameUI?.GameExit(exit);
+    actions.append(button('Jak grać?',()=>{help.hidden=!help.hidden;}),exit);
     const brand=node('div',undefined,'pictionary-brand');
     const icon=node('img');icon.src='assets/game-icons/pictionary.webp';icon.alt='';
     brand.append(icon,node('h2','Pictionary'));
