@@ -87,13 +87,22 @@ begin
  if action='finish' then
   if not is_host then raise exception 'Tylko prowadzący może zakończyć grę.'; end if;
   r.phase:='finished'; r.answer:=null; r.deadline:=null;
- elsif action in ('start','next','skip') then
+ elsif action in ('start','next','skip','refresh') then
   if action='start' and (not is_host or r.phase<>'lobby' or player_count<2) then raise exception 'Do gry potrzeba co najmniej dwóch uczestników.'; end if;
   if action='next' and not (r.phase='result' or (r.phase='draw' and r.deadline<=clock_timestamp())) then raise exception 'Runda jeszcze trwa.'; end if;
   if action='skip' and r.phase not in ('choose','draw') then raise exception 'Nie ma rundy do pominięcia.'; end if;
+  if action='refresh' and (actor is null or actor is distinct from drawer or r.phase<>'choose'
+    or coalesce((payload->>'turn')::integer,-1)<>r.turn) then
+   raise exception 'Hasła może odświeżyć tylko osoba rysująca w tej rundzie.';
+  end if;
+  if action='refresh' and not exists(
+   select 1 from jsonb_array_elements_text(r.words) as word(value)
+   where not (lower(trim(value))=any(r.used_words))
+     and not exists(select 1 from jsonb_array_elements_text(r.choices) current_word where lower(current_word)=lower(trim(word.value)))
+  ) then raise exception 'Brak innych dostępnych haseł.';end if;
   if action='skip' then
    r.phase:='result';r.deadline:=null;
-  elsif r.turn>=total_turns then
+  elsif action<>'refresh' and r.turn>=total_turns then
    r.phase:='finished';r.deadline:=null;r.answer:=null;
   else
    if r.answer is not null and not (lower(trim(r.answer))=any(r.used_words)) then
@@ -107,7 +116,7 @@ begin
    ) picked;
    if jsonb_array_length(r.choices)=0 then
     r.phase:='finished';r.deadline:=null;r.answer:=null;
-   else
+   elsif action<>'refresh' then
     r.turn:=r.turn+1;
     r.phase:='choose';r.answer:=null;r.deadline:=null;r.strokes:='[]';r.messages:='[]';
    end if;
@@ -129,6 +138,7 @@ begin
    elsif action='stroke' then
     entry:=payload->'stroke';
     if jsonb_typeof(entry) is distinct from 'object' or length(entry::text)>3500
+       or (entry ? 'erase' and jsonb_typeof(entry->'erase') is distinct from 'boolean')
        or coalesce(entry->>'color','') !~ '^#[0-9a-fA-F]{6}$' or coalesce((entry->>'width')::integer,0) not between 1 and 24
        or jsonb_typeof(entry->'points') is distinct from 'array' or jsonb_array_length(entry->'points') not between 1 and 80
        or exists(select 1 from jsonb_array_elements(entry->'points') p

@@ -26,7 +26,7 @@
   document.body.append(dialog);
   let account, state, classroom, interval, session = 0, readPending = false, busy = false, status, timer, canvas, pen, pendingStroke, queue = [], sceneKey = '';
   let strokeRequest;
-  let ink = colors[0], thickness = 5, paintFrame = 0;
+  let ink = colors[0], erasing = false, thickness = 5, paintFrame = 0;
   const open = () => { if (!dialog.open){if(window.TooWeeGameUI?.openPage)window.TooWeeGameUI.openPage(dialog);else dialog.showModal();} };
   function reset() {
     session++;
@@ -119,6 +119,13 @@
   function applyLocal(action, payload) {
     switch(action) {
       case 'ready': state.phase='choose';break;
+      case 'refresh': {
+        if(state.phase!=='choose')break;
+        const previous=state.choices;
+        const next=classroomChoices(classroom.words,classroom.used,previous);
+        if(next.every(word=>previous.includes(word)))throw Error('Brak innych dostępnych haseł.');
+        state.choices=next;break;
+      }
       case 'choose': {
         const word=state.choices[payload.choice];
         if(state.phase!=='choose'||!word||classroom.used.has(word))break;
@@ -242,6 +249,7 @@
       ctx.clearRect(0,0,width,height);
       for(const stroke of [...state.strokes,...(pendingStroke?[pendingStroke]:[]),...queue,...(pen?[pen]:[])]){
         const [first,...rest]=stroke.points;
+        ctx.globalCompositeOperation=stroke.erase?'destination-out':'source-over';
         ctx.strokeStyle=stroke.color;ctx.fillStyle=stroke.color;ctx.lineWidth=stroke.width;
         ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
         if(rest.length){
@@ -252,6 +260,7 @@
           ctx.arc(first[0]*width,first[1]*height,stroke.width/2,0,Math.PI*2);ctx.fill();
         }
       }
+      ctx.globalCompositeOperation='source-over';
     });
   }
   function flushPen(continueStroke=false) {
@@ -267,11 +276,18 @@
     const toolbar=node('div',undefined,'pictionary-tools');
     const palette=node('div',undefined,'pictionary-palette');palette.setAttribute('role','group');palette.setAttribute('aria-label','Kolor pisaka');
     const names=['Czarny','Biały','Szary','Brązowy','Czerwony','Pomarańczowy','Żółty','Zielony','Turkusowy','Niebieski','Granatowy','Fioletowy','Różowy','Beżowy'];
+    const eraser=button('Gumka',()=>{erasing=!erasing;updateTools();});
+    function updateTools(){
+      eraser.setAttribute('aria-pressed',String(erasing));
+      for(const [index,swatch] of [...palette.children].entries()){
+        swatch.setAttribute('aria-pressed',String(!erasing&&ink===colors[index]));
+      }
+    }
     for(const [index,color] of colors.entries()){
-      const swatch=button('',()=>{ink=color;for(const b of palette.children)b.setAttribute('aria-pressed',String(b===swatch));});
+      const swatch=button('',()=>{ink=color;erasing=false;updateTools();});
       swatch.style.backgroundColor=color;swatch.setAttribute('aria-label',names[index]);swatch.setAttribute('aria-pressed',String(ink===color));palette.append(swatch);
     }
-    toolbar.append(node('strong','Pisak'),palette);
+    toolbar.append(node('strong','Pisak'),palette,eraser);updateTools();
     const width=node('input');width.type='range';width.min=1;width.max=24;width.value=thickness;width.oninput=()=>{thickness=Number(width.value);};
     field(toolbar,'Grubość',width);
     toolbar.append(button('Wyczyść tablicę',()=>{if(secondsLeft()){queue=[];pen=null;move('clear');}}));
@@ -287,7 +303,7 @@
         if(pointer!==undefined||event.button!==0||!secondsLeft())return;
         pointer=event.pointerId;
         canvas.setPointerCapture(pointer);
-        pen={color:ink,width:thickness,points:[point(event)]};
+        pen={color:ink,erase:erasing,width:erasing?Math.max(14,thickness):thickness,points:[point(event)]};
         paint();
       };
       canvas.onpointermove=event=>{
@@ -343,7 +359,7 @@
         instructions,disabled:state.players.length<2,close:leave,start:state.host?()=>controls('start'):undefined});
       return;
     }
-    const nextKey=[state.phase,state.turn,state.me,Boolean(classroom)].join(':');
+    const nextKey=[state.phase,state.turn,state.me,Boolean(classroom),state.phase==='choose'?JSON.stringify(state.choices):''].join(':');
     if(sceneKey===nextKey){refreshChat();updateTimer();paint();return;}
     sceneKey=nextKey;canvas=null;
     dialog.classList.remove('tw-online');
@@ -385,7 +401,7 @@
           card.append(node('span',word));
           choices.append(card);
         });
-        stage.append(choices);
+        stage.append(choices,button('Losuj inne hasła',()=>move('refresh')));
       }
     }else if(phase==='finished'){
       stage.append(node('h3','Koniec gry'));
