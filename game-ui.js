@@ -43,7 +43,7 @@
   if(back)appendExit(controls,()=>back.click());
   else if(dialog)appendExit(controls,()=>{if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();});
  }const footer=root.querySelector('.toowee-setup-footer');mark(footer,'tw-game-footer');GameControls(footer?.querySelector('.toowee-setup-actions'));}
- function GameResultsScreen(root){if(!root)return;mark(root,'tw-game-results');if(!root.hasAttribute('aria-label')){root.setAttribute('aria-label','Wyniki gry');root.dataset.gameResultsLabel='true';}const heading=root.querySelector('h2,h3,h4');mark(heading,'tw-game-results-title');for(const actions of root.querySelectorAll('.actions,.controls,.magic-report-tabs'))GameControls(actions);}
+ function GameResultsScreen(root){if(!root)return;mark(root,'tw-game-results');if(!root.hasAttribute('aria-label')){root.setAttribute('aria-label','Wyniki gry');root.dataset.gameResultsLabel='true';}const heading=root.querySelector('h2,h3,h4');mark(heading,'tw-game-results-title');const kind=root.closest('[data-game-ui-kind]')?.dataset.gameUiKind;if(kind&&heading&&!heading.querySelector('img')){const icon=window.TooweeGameCards?.createIcon(kind);if(icon)heading.prepend(icon);}for(const actions of root.querySelectorAll('.actions,.controls,.magic-report-tabs'))GameControls(actions);}
  function GameWaitingRoom(root,o={}){GameLayout(root,{kind:o.kind,role:o.host?'host':'player',phase:o.active?'playing':'waiting',header:root.querySelector('.tw-online-header'),body:root.querySelector('.tw-online-body'),footer:root.querySelector('.tw-online-footer')});GameFeedback(root.querySelector('.tw-online-feedback'));}
  function openPage(root){
   if(root.open)return;
