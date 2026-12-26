@@ -10,7 +10,7 @@
  const pretty=d=>d?new Date(d).toLocaleString('pl-PL'):'Bez terminu';
  function link(code,online=false){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('homework',code);if(online)url.searchParams.set('tryb','online');return url.href;}
  async function copy(code,status){try{await navigator.clipboard.writeText(link(code));status.textContent='Link skopiowany.';}catch{status.textContent=link(code);}}
- function leaveSetup(){if(history.state?.tooweeNavigation||history.state?.tooweeTeacher)history.back();else if(window.restoreTeacherGameNavigation)return window.restoreTeacherGameNavigation({view:'catalog'});else window.showTeacherSection('games');}
+ function leaveSetup(){if(window.returnToTeacherGameCatalog?.(true))return;if(history.state?.tooweeNavigation||history.state?.tooweeTeacher)history.back();else if(window.restoreTeacherGameNavigation)return window.restoreTeacherGameNavigation({view:'catalog'});else window.showTeacherSection('games');}
  function createdHomework(code,title,online){const d=dialog(online?'Ćwiczenie online gotowe':'Homework gotowe',online);d.append(n('h3',title));window.appendGameInvitation?.(d,{kind:'homework',code,link:link(code,online)});d.append(button('Wyjdź',()=>{d.close();if(!online)window.showTeacherSection('homework');}));}
  function field(host,text,input){const label=n('label',text);label.append(input);host.append(label);return input;}
  function select(host,text,options){const s=n('select');for(const [v,t]of options)s.add(new Option(t,v));return field(host,text,s);}
