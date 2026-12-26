@@ -140,3 +140,41 @@ summary::marker {
   flex-wrap: wrap;
   min-inline-size: 0;
 }
+
+/* One close button for dialogs, full-page games and shared screens. */
+button:is(.tw-game-exit, .tw-dialog-x, .dialog-close, .sbh-close, .tw-close-icon, [data-game-close]) {
+  box-sizing: border-box;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  place-items: center;
+  text-align: center;
+  border: 1px solid #dbcddd !important;
+  border-radius: 15px !important;
+  background: #eee3ef !important;
+  color: #593451 !important;
+  box-shadow: none !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+button:is(.tw-game-exit, .tw-dialog-x, .dialog-close, .sbh-close, .tw-close-icon, [data-game-close])::after {
+  content: "×";
+  font: 700 19px/1 system-ui, sans-serif;
+}
+
+button:is(.tw-game-exit, .tw-dialog-x, .dialog-close, .sbh-close, .tw-close-icon, [data-game-close]):hover {
+  background: #e6d6e8 !important;
+}
+
+button:is(.tw-game-exit, .tw-dialog-x, .dialog-close, .sbh-close, .tw-close-icon, [data-game-close]):focus-visible {
+  outline: 2px solid #95638f;
+  outline-offset: 2px;
+}
