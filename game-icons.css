@@ -7,7 +7,7 @@
 .cozy-game-choice[data-teacher-game-kind="write"]::before,#gameType-write>span{background-image:url('assets/game-icons/write.webp')!important}
 .cozy-game-choice[data-teacher-game-kind="quiz"]::before,#gameType-quiz>span{background-image:url('assets/game-icons/quiz.webp')!important}
 .cozy-game-choice[data-teacher-game-kind="escape"]::before,#gameType-escape>span{background-image:url('assets/game-icons/escape.webp')!important}
-.cozy-game-choice[data-teacher-game-kind="falling"]::before,#gameType-falling>span{background-image:url('assets/game-icons/falling.webp')!important}
+.cozy-game-choice[data-teacher-game-kind="falling"]::before,#gameType-falling>span{background-image:url('assets/game-icons/falling-petals.webp')!important}
 .cozy-game-choice[data-teacher-game-kind="sbh"]::before,#gameType-sbh>span,.game-types button[onclick*="TooweeSwordsBombsHearts"]::before{background-image:url('assets/game-icons/sbh.webp')!important}
 
 .cozy-game-choice::before{width:94px;height:94px;flex-shrink:0;background-position:center;background-size:contain;background-repeat:no-repeat}

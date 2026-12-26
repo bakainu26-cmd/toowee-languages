@@ -10,7 +10,7 @@
  quiz:['Quiz','assets/game-icons/quiz.webp'],
  write:['Wpisz odpowiedź','assets/game-icons/write.webp'],
  pictionary:['Pictionary','assets/game-icons/pictionary.webp'],
- falling:['Spadające słówka','assets/game-icons/falling.webp'],
+ falling:['Spadające słówka','assets/game-icons/falling-petals.webp'],
  sbh:['Miecze, Bomby i Serduszka','assets/game-icons/sbh.webp'],
  board:['Plansza pytań','assets/sofi-book.webp'],
  flashcards:['Fiszki','assets/exercise-set-cards.webp']
