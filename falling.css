@@ -19,7 +19,7 @@
 .fall-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .fall-stats > div { padding: 8px 14px; border-radius: 12px; background: #f0e5ef; }
 .fall-stats strong { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
-.fall-clock {
+#fallSky .fall-clock {
   width: min(460px, 85%);
   margin: 0 auto clamp(12px, 3vh, 30px);
   flex-wrap: nowrap;
@@ -30,10 +30,10 @@
 .fall-clock progress::-moz-progress-bar { background: #a45b83; border-radius: 999px; }
 .fall-clock progress { flex: 1; min-width: 0; height: 12px; accent-color: #925b88; }
 .fall-clock span { min-width: 3ch; text-align: end; font-variant-numeric: tabular-nums; }
-.fall-sky {
-  --fall-travel: clamp(70px, 16vh, 158px);
+#fallSky {
+  --fall-travel: clamp(175px, 37vh, 400px);
   position: relative;
-  min-height: clamp(340px, 62vh, 680px);
+  min-height: clamp(420px, 67vh, 720px);
   padding: clamp(14px, 3vw, 40px);
   border: 1px solid #e1ccda;
   border-radius: 20px;
@@ -50,9 +50,9 @@
 #fallSky > #fallAnswers:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(var(--fall-columns, 3), minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: clamp(6px, 2.4vw, 30px);
-  max-width: 930px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 8px 0 var(--fall-travel);
 }
@@ -62,17 +62,18 @@
   display: grid;
   place-items: center;
   align-content: center;
-  width: 100%;
+  width: min(100%, 220px);
+  justify-self: center;
   min-width: 0;
-  min-height: clamp(92px, 15vw, 175px);
+  min-height: 52px;
   margin: 0;
-  padding: clamp(12px, 2.4vw, 28px) clamp(6px, 1.5vw, 20px);
+  padding: 14px clamp(6px, 1.4vw, 16px);
   transform: translateY(calc(var(--petal-offset) + (var(--fall-travel) - var(--petal-offset)) * var(--fall-progress, 0)));
   border: 2px solid #c89cb8;
-  border-radius: 22px;
-  background: #fff8eb;
-  color: #512e4d;
-  font-size: clamp(15px, 2.45vw, 31px);
+  border-radius: 14px;
+  background: #fff8eb !important;
+  color: #382437 !important;
+  font-size: clamp(14px, 1.8vw, 23px);
   line-height: 1.32;
   overflow-wrap: anywhere;
   box-shadow: 0 7px 20px #512e4d20;
@@ -88,10 +89,10 @@
   font-size: clamp(14px, 2.2vw, 26px);
   pointer-events: none;
 }
-#fallAnswers > .fall-answer:hover:not(:disabled) { background: #f4e3ed; border-color: #9c698a; }
+#fallAnswers > .fall-answer:hover:not(:disabled) { background: #f7ebdc !important; border-color: #9c698a; }
 #fallAnswers > .fall-answer:disabled { opacity: 1; cursor: default; }
-#fallAnswers > .fall-answer.correct { background: #e4efdf; color: #274c2c; border-color: #6b9468; }
-#fallAnswers > .fall-answer.incorrect { background: #f7e0e5; color: #7d3042; border-color: #b36173; }
+#fallAnswers > .fall-answer.correct { background: #e4efdf !important; color: #203d25 !important; border-color: #6b9468; }
+#fallAnswers > .fall-answer.incorrect { background: #f7e0e5 !important; color: #63273a !important; border-color: #b36173; }
 .fall-overlay {
   position: absolute;
   inset: 0;
@@ -113,6 +114,28 @@
 .game-type.falling-type { background: #f4e7ef; border-color: #dac2d1; }
 .game-type.falling-type.active { background: #ebd8e9; border-color: #95638f; }
 @media (prefers-reduced-motion: reduce) {
-  .fall-sky { --fall-travel: 0px; }
+  #fallSky { --fall-travel: 0px; }
   #fallAnswers > .fall-answer { transform: none; }
 }
+
+#fallSky .fall-deadline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: #fffaf3;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.fall-deadline::before, .fall-deadline::after {
+  content: "";
+  flex: 1;
+  border-top: 4px solid #56324f;
+  box-shadow: 0 0 0 2px #fff8eb;
+}
+.fall-deadline span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #56324f;
+}
+#fallSky:has(#fallAnswers[hidden]) .fall-deadline { display: none; }
