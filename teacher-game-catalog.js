@@ -68,12 +68,12 @@
  async function launch(kind,context,p={languages:[context.lang]}){navigationBusy=false;if(selectedDeliveryMode&&!context.deliveryMode)context={...context,deliveryMode:selectedDeliveryMode};if(!context.deliveryMode){navigation={view:'mode',kind,context,p};window.recordTeacherNavigation?.();const mode=await window.TooweeGameDelivery?.pick?.(kind,names[kind]+' · '+context.name);if(window.TooweeGameDelivery&&!mode)return;context={...context,deliveryMode:mode||(kind==='collections'||kind==='sophie'?'online':'classroom')};}navigation={view:'setup',kind,context,p};window.recordTeacherNavigation?.();if(context.deliveryMode==='homework'||(['write','match','memory','quiz'].includes(kind)&&context.deliveryMode==='online')){reset();navigation={view:'setup',kind,context,p};await window.TooWeeHomework.configure(kind,context);return;}if(kind==='collections'){await window.openCollectionsForStudent(context);return;}if(kind==='sophie'){await window.openSophieForStudentProfile(context);return;}if(kind==='pictionary'){
   reset();
   navigation={view:'setup',kind,context,p};
-  catalog.append(button('← Wszystkie gry',listGames));
+  catalog.append(button('← Wybór gry',()=>openSourceGameCatalog(context)||listGames()));
   window.TooWeePictionary.configure(catalog,context);
   window.recordTeacherNavigation?.();
   return;
  }if(kind==='sbh'||kind==='saper'){configureSbh(context,p,kind);return;}
- reset();navigation={view:'solo',kind,context,p};catalog.append(button('← Wszystkie gry',listGames),text('h3',names[kind]+' · '+context.name));
+ reset();navigation={view:'solo',kind,context,p};catalog.append(button('← Wybór gry',()=>openSourceGameCatalog(context)||listGames()),text('h3',names[kind]+' · '+context.name));
  const modeBanner=text('p',context.deliveryMode==='online'?'Graj online · Ustaw grę i wygeneruj link dla ucznia.':'Graj w klasie · Udostępnij ekran i obsługuj grę za uczniów.');modeBanner.className='game-delivery-banner';catalog.append(modeBanner,button('Zmień sposób gry',()=>{selectedDeliveryMode=null;return launch(kind,{...context,deliveryMode:null},p);}));const lang=document.createElement('select'),scope=document.createElement('select');lang.setAttribute('aria-label','Język gry');scope.setAttribute('aria-label','Zakres materiałów ucznia');const languages=language?[language]:[...new Set([...(p.languages||[]),...context.sets.map(s=>s.lang)])];if(!languages.length)languages.push(context.lang);for(const l of languages)lang.add(new Option(({Japanese:'Japoński',English:'Angielski',Spanish:'Hiszpański'})[l]||l,l));
  lang.value=context.lang;
  function ranges(){scope.replaceChildren(new Option('Wszystkie słówka','all'));for(const f of context.folders.filter(f=>f.lang===lang.value))scope.add(new Option('Folder: '+f.name,'folder:'+f.id));for(const s of context.sets.filter(s=>s.lang===lang.value))scope.add(new Option('Lista słówek: '+s.name,'set:'+s.id));apply();}
@@ -83,7 +83,7 @@
 
  function configureSbh(initial,p,kind='sbh'){
   reset();let ctx=initial,serial=0;navigation={view:'setup',kind,context:ctx,p};window.recordTeacherNavigation?.();
-  catalog.append(button('← Wszystkie gry',listGames),text('h3',names[kind]+' · '+ctx.name));
+  catalog.append(button('← Wybór gry',()=>openSourceGameCatalog(ctx)||listGames()),text('h3',names[kind]+' · '+ctx.name));
   const form=document.createElement('div'),lang=document.createElement('select'),scope=document.createElement('select'),status=text('p','');
   form.className='game-material-toolbar';lang.setAttribute('aria-label','Język gry');scope.setAttribute('aria-label','Zakres materiałów ucznia');
   for(const [value,label]of Object.entries(languageNames)){if(!language||language===value)lang.add(new Option(label,value));}
@@ -169,5 +169,21 @@
  window.openTeacherGameCatalog=scope=>{language=scope;listGames();};
  window.addEventListener('toowee-account',reset);
  window.addEventListener('toowee-profile',()=>{if(window.tooweeView!=='teacher')reset();});
- window.returnToTeacherGameCatalog=()=>{if(window.tooweeView!=='teacher'||!window.tooweeTeacherGameContext)return false;window.closeActivityFocus?.();if(typeof tab==='function')tab('connections');window.showTeacherSection('games');return true;};
+ function openSourceGameCatalog(context){
+  if(context?.exercise_set_id)return window.openTeacherExerciseGenerator?.(context.exercise_set_id);
+  if(context?.list_id)return window.openTeacherListGameCatalog(context.profile_id,context.list_id,context.lang);
+  if(context?.folder_id&&context.source_locked)return window.openTeacherFolderGameCatalog(context.folder_id,context.lang,context.profile_id);
+ }
+ window.returnToTeacherGameCatalog=(scopedOnly=false)=>{
+  if(window.tooweeView!=='teacher')return false;
+  const context=navigation.context;
+  const scoped=Boolean(context?.exercise_set_id||context?.list_id||(context?.folder_id&&context.source_locked));
+  if(!scoped&&(scopedOnly||!window.tooweeTeacherGameContext))return false;
+  window.closeActivityFocus?.();
+  if(typeof tab==='function')tab('connections');
+  if(scoped){
+   Promise.resolve(openSourceGameCatalog(context)).catch(error=>catalog.append(text('p',error.message)));
+  }else window.showTeacherSection('games');
+  return true;
+ };
 })();
