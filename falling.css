@@ -21,7 +21,7 @@
 .fall-stats strong { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
 #fallSky .fall-clock {
   width: min(460px, 85%);
-  margin: 0 auto clamp(12px, 3vh, 30px);
+  margin: 0 auto 10px;
   flex-wrap: nowrap;
 }
 .fall-clock progress { background: #e6d5e4; border-radius: 999px; }
@@ -54,10 +54,9 @@
   gap: clamp(6px, 2.4vw, 30px);
   max-width: 860px;
   margin: 0 auto;
-  padding: 8px 0 var(--fall-travel);
+  padding: 0 0 var(--fall-travel);
 }
 #fallAnswers > .fall-answer {
-  --petal-offset: 0px;
   position: relative;
   display: grid;
   place-items: center;
@@ -68,7 +67,7 @@
   min-height: 52px;
   margin: 0;
   padding: 14px clamp(6px, 1.4vw, 16px);
-  transform: translateY(calc(var(--petal-offset) + (var(--fall-travel) - var(--petal-offset)) * var(--fall-progress, 0)));
+  transform: translateY(calc(var(--fall-travel) * var(--fall-progress, 0)));
   border: 2px solid #c89cb8;
   border-radius: 14px;
   background: #fff8eb !important;
@@ -78,8 +77,6 @@
   overflow-wrap: anywhere;
   box-shadow: 0 7px 20px #512e4d20;
 }
-#fallAnswers > .fall-answer:nth-child(2) { --petal-offset: clamp(24px, 5vh, 54px); }
-#fallAnswers > .fall-answer:nth-child(3) { --petal-offset: clamp(12px, 2vh, 25px); }
 #fallAnswers > .fall-answer::before {
   content: "✿";
   position: absolute;
@@ -119,23 +116,8 @@
 }
 
 #fallSky .fall-deadline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-top: 8px;
-  color: #fffaf3;
-  font-size: .82rem;
-  font-weight: 700;
-}
-.fall-deadline::before, .fall-deadline::after {
-  content: "";
-  flex: 1;
   border-top: 4px solid #56324f;
   box-shadow: 0 0 0 2px #fff8eb;
-}
-.fall-deadline span {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #56324f;
 }
 #fallSky:has(#fallAnswers[hidden]) .fall-deadline { display: none; }
