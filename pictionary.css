@@ -166,3 +166,26 @@
   outline: 2px solid #754775;
   outline-offset: -2px;
 }
+
+.pictionary-marker-icon {
+  display:inline-block;
+  flex:0 0 auto;
+  box-sizing:border-box;
+  width:24px;
+  height:11px;
+  margin-inline:3px 4px;
+  border:2px solid #593451;
+  border-radius:3px;
+  background:linear-gradient(90deg,#f8bbaa 0 34%,#593451 34% 43%,#d7b6df 43%);
+  transform:rotate(-40deg);
+}
+.pictionary-marker-icon::before {
+  content:"";
+  position:absolute;
+  inset-inline-start:-6px;
+  inset-block-start:1px;
+  width:5px;
+  height:5px;
+  border-radius:2px 0 0 2px;
+  background:#593451;
+}
