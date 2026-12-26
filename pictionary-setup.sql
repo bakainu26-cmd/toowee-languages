@@ -98,7 +98,7 @@ begin
   if action='refresh' and not exists(
    select 1 from jsonb_array_elements_text(r.words) as word(value)
    where not (lower(trim(value))=any(r.used_words))
-     and not exists(select 1 from jsonb_array_elements_text(r.choices) current_word where lower(current_word)=lower(trim(value)))
+     and not exists(select 1 from jsonb_array_elements_text(r.choices) current_word where lower(current_word)=lower(trim(word.value)))
   ) then raise exception 'Brak innych dostępnych haseł.';end if;
   if action='skip' then
    r.phase:='result';r.deadline:=null;
