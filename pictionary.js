@@ -553,8 +553,7 @@
       if(names&&(entries.length<2||entries.length>24||new Set(named.map(normalize)).size!==named.length||named.some(n=>n.length>32))){
         footerNotice.textContent='Wybierz od 2 do 24 graczy. Wpisane nazwy muszą się różnić i mieć do 32 znaków.';return;
       }
-      const players=entries.map((name,index)=>name||'Gracz '+(index+1));
-      if(mode==='classroom'){startClassroom(words,players,Number(rounds.value),Number(duration.value));return;}
+      if(mode==='classroom'){startClassroom(words,window.readGamePlayerNames(names),Number(rounds.value),Number(duration.value));return;}
       submit.disabled=true;
       const version=session;
       try{
