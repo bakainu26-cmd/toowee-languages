@@ -24,7 +24,7 @@
   function duration(){const base={slow:16000,normal:12000,fast:9000}[state.speed] || 12000;return Math.max(5000,base-Math.floor(state.correct/3)*900);}
   function draw(){
     const progress = Math.min(1, state.used / (state.duration - 2000));
-    el('fallAnswers').style.setProperty('--fall-distance', Math.round(progress * 84) + 'px');
+    el('fallAnswers').style.setProperty('--fall-progress', progress.toFixed(3));
     el('fallTime').max=state.duration;el('fallTime').value=Math.max(0,state.duration-state.used);
     el('fallTimeText').textContent=Math.max(0,Math.ceil((state.duration-state.used)/1000))+' s';
   }
