@@ -1,7 +1,8 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
-  let state=null,frame=null;
+  let state=null,frame=null,feedbackTimer=null;
+  const feedbackDelay=3000;
   const current=()=>state && ready && !saving && account?.userId===state.owner && activeLanguage===state.language && !state.finished;
   function stop(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
   function shuffle(items){const out=[...items];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
@@ -13,7 +14,8 @@
     el('fallPause').textContent=state?.paused?'▶ Wznów':'Ⅱ Pauza';
     el('fallOverlay').hidden=!state?.paused;el('fallWord').hidden=Boolean(state?.paused);el('fallAnswers').hidden=Boolean(state?.paused);
   }
-  function reset(){stop();state=null;el('fallingGame').hidden=true;el('fallAnswers').replaceChildren();el('fallWord').textContent='';el('fallFeedback').textContent='';el('fallNext').hidden=true;el('fallOverlay').hidden=true;el('fallRoundEnd').hidden=true;}
+  function clearFeedbackTimer(){clearTimeout(feedbackTimer);feedbackTimer=null;}
+  function reset(){stop();clearFeedbackTimer();state=null;el('fallingGame').hidden=true;el('fallAnswers').replaceChildren();el('fallWord').textContent='';el('fallFeedback').textContent='';el('fallNext').hidden=true;el('fallOverlay').hidden=true;el('fallRoundEnd').hidden=true;}
   function stats(){
     el('fallPoints').textContent=state.points;el('fallLives').parentElement.hidden=state.unlimitedLives;el('fallLives').textContent=state.unlimitedLives?'∞':'♥'.repeat(state.lives)+'♡'.repeat(3-state.lives);
     el('fallLives').setAttribute('aria-label',state.unlimitedLives?'Bez limitu żyć':'Pozostałe życia: '+state.lives+' z 3');
@@ -34,7 +36,7 @@
     if(!state.paused && !state.feedback)frame=requestAnimationFrame(loop);
   }
   function nextWord(){
-    if(!current())return;stop();state.feedback=false;state.roundEnd=false;el('fallRoundEnd').hidden=true;state.paused=Boolean(document.hidden);state.used=0;state.duration=duration();state.since=Date.now();
+    if(!current())return;stop();clearFeedbackTimer();state.feedbackRemaining=null;state.feedback=false;state.roundEnd=false;el('fallRoundEnd').hidden=true;state.paused=Boolean(document.hidden);state.used=0;state.duration=duration();state.since=Date.now();
     el('fallFeedback').textContent='';el('fallNext').hidden=true;el('fallWord').classList.remove('fall-hit','fall-miss');
     const word=state.words[state.index],toTarget=state.direction==='toTarget';
     el('fallWord').textContent=toTarget?word.translation:target(word);window.TooWeeTools?.renderForSide?.(el('fallWord'),word,toTarget?'translation':'target');el('fallWord').lang=toTarget?'pl':languageInfo[state.language]?.code || 'en';
@@ -55,11 +57,25 @@
   function finish(manual=false){
     if(!current())return;
     const completed=state.round+(state.roundEnd?1:0);
-    stop();state.finished=true;state.paused=false;state.roundEnd=false;el('fallRoundEnd').hidden=true;controls();el('fallNext').hidden=true;
+    stop();clearFeedbackTimer();state.finished=true;state.paused=false;state.roundEnd=false;el('fallRoundEnd').hidden=true;controls();el('fallNext').hidden=true;
     const won=!manual && !state.endless && state.lives>0;
     el('fallFeedback').textContent+=' '+(manual?'Gra zakończona na Twoje życzenie.':won?'✦ Gra ukończona! Wszystkie rundy za Tobą.':'Koniec gry — zabrakło serduszek. Spróbuj ponownie lub wybierz wolniejsze tempo.');
     const summary=state.endless?(state.unlimitedLives?'Tryb endless. ':'Tryb do utraty żyć. ')+'Ocenione słówka: '+state.answered+'. Błędne odpowiedzi / upadki: '+state.mistakes+'. ':'Rundy ukończone: '+(won?state.roundEnds.length:completed)+' / '+state.roundEnds.length+'. ';
     state.onFinish((won?'Gra ukończona! ':'Koniec gry. ')+summary+'Punkty: '+state.points+'. Trafienia: '+state.correct+' / '+(state.endless?state.answered:state.words.length)+'. Najlepsza seria: '+state.best+'.');
+  }
+  function scheduleFeedbackAdvance(){
+    const game=state;
+    game.feedbackUntil=Date.now()+game.feedbackRemaining;
+    feedbackTimer=setTimeout(()=>{
+      feedbackTimer=null;
+      if(state!==game || !current() || game.paused)return;
+      game.feedbackRemaining=null;
+      if(game.lives===0 || (!game.endless && game.index===game.words.length-1)){finish();return;}
+      if(!game.endless && game.index+1===game.roundEnds[game.round]){
+        game.roundEnd=true;
+        advanceRound();
+      }else advance();
+    },game.feedbackRemaining);
   }
   function resolve(correct,timeout=false,selectedId=null){
     if(!current() || state.paused || state.feedback)return;
@@ -79,6 +95,11 @@
       button.classList.toggle('incorrect', !correct && button.dataset.id === selectedId);
     }
     stats();controls();el('fallSky').focus?.({preventScroll:true});
+    if(selectedId!==null){
+      state.feedbackRemaining=feedbackDelay;
+      scheduleFeedbackAdvance();
+      return;
+    }
     if(state.lives===0 || (!state.endless && state.index===state.words.length-1)){finish();return;}
     if(!state.endless && state.index+1===state.roundEnds[state.round]){
       state.roundEnd=true;el('fallNext').hidden=true;el('fallRoundEnd').hidden=false;
@@ -99,11 +120,16 @@
   function pause(){
     if(!current() || state.paused)return;
     if(!state.feedback){state.used+=Math.max(0,Date.now()-state.since);draw();if(state.used>=state.duration){resolve(false,true);return;}}
+    if(state.feedbackRemaining!=null){
+      state.feedbackRemaining=Math.max(0,state.feedbackUntil-Date.now());
+      clearFeedbackTimer();
+    }
     state.paused=true;stop();controls();
   }
   function togglePause(){
     if(!current())return;if(!state.paused){pause();return;}
     if(document.hidden)return;state.paused=false;state.since=Date.now();controls();el('fallSky').focus?.({preventScroll:true});if(!state.feedback)frame=requestAnimationFrame(loop);
+    else if(state.feedbackRemaining!=null)scheduleFeedbackAdvance();
   }
   function start(words,{owner,language,direction='toPolish',speed='normal',mode='rounds',onFinish}){
     reset();if(words.length<2)return false;
@@ -128,7 +154,7 @@
       if(target?.tagName==='BUTTON' && !Array.from(el('fallAnswers').children).includes(target) && !['fallNext','fallNextRound'].includes(target.id))return;
       if(state.paused)return;
       event.preventDefault();
-      if(state.feedback){if(state.roundEnd)advanceRound();else advance();}
+      if(state.feedback){if(state.feedbackRemaining!=null)return;if(state.roundEnd)advanceRound();else advance();}
       else if(Array.from(el('fallAnswers').children).includes(target))choose(target.dataset.id);
       return;
     }
