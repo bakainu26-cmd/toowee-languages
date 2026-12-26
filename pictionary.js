@@ -469,7 +469,7 @@
       const count=field(roster,'Liczba graczy / drużyn',node('input'));
       count.type='number';count.min=2;count.max=24;count.value=2;count.required=true;
       roster.append(names);form.append(roster);
-      window.mountGamePlayerNames(count,names,{required:true,maxLength:32});
+      window.mountGamePlayerNames(count,names,{maxLength:32});
     }
     const wordsEditor=node('details',undefined,'pictionary-word-picker');
     const choices=node('div',undefined,'pictionary-word-options'),filter=node('input');filter.type='search';filter.placeholder='Szukaj słówka';filter.setAttribute('aria-label','Szukaj słówka do gry');
@@ -548,10 +548,12 @@
       event.preventDefault();
       const words=scoped().filter(w=>!excluded.has(normalize(w.word))).map(w=>w.word.trim());
       if(words.length<3||submit.disabled)return;
-      const players=names?[...names.querySelectorAll('input')].map(input=>input.value.trim()):null;
-      if(players&&(players.length<2||players.length>24||new Set(players.map(normalize)).size!==players.length||players.some(n=>!n||n.length>32))){
-        footerNotice.textContent='Wpisz od 2 do 24 różnych imion (do 32 znaków każde).';return;
+      const entries=names?[...names.querySelectorAll('input')].map(input=>input.value.trim()):[];
+      const named=entries.filter(Boolean);
+      if(names&&(entries.length<2||entries.length>24||new Set(named.map(normalize)).size!==named.length||named.some(n=>n.length>32))){
+        footerNotice.textContent='Wybierz od 2 do 24 graczy. Wpisane nazwy muszą się różnić i mieć do 32 znaków.';return;
       }
+      const players=entries.map((name,index)=>name||'Gracz '+(index+1));
       if(mode==='classroom'){startClassroom(words,players,Number(rounds.value),Number(duration.value));return;}
       submit.disabled=true;
       const version=session;
