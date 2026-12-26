@@ -276,7 +276,10 @@
     const toolbar=node('div',undefined,'pictionary-tools');
     const palette=node('div',undefined,'pictionary-palette');palette.setAttribute('role','group');palette.setAttribute('aria-label','Kolor pisaka');
     const names=['Czarny','Biały','Szary','Brązowy','Czerwony','Pomarańczowy','Żółty','Zielony','Turkusowy','Niebieski','Granatowy','Fioletowy','Różowy','Beżowy'];
-    const eraser=button('Gumka',()=>{erasing=!erasing;updateTools();});
+    const eraser=button('',()=>{erasing=!erasing;updateTools();});
+    eraser.className='pictionary-eraser';
+    eraser.setAttribute('aria-label','Gumka');
+    eraser.title='Gumka';
     function updateTools(){
       eraser.setAttribute('aria-pressed',String(erasing));
       for(const [index,swatch] of [...palette.children].entries()){
