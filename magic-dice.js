@@ -4,7 +4,24 @@
  const random=a=>a[Math.floor(Math.random()*a.length)],die=()=>({color:random(colors),value:1+Math.floor(Math.random()*6)});
  function legal(board,rules,size,index,d){if(!d||board[index])return false;const rule=rules[index];if(rule.color&&rule.color!==d.color||rule.value&&rule.value!==d.value)return false;return [index%size?index-1:-1,index%size<size-1?index+1:-1,index-size,index+size].filter(i=>i>=0&&i<board.length).every(i=>!board[i]||board[i].color!==d.color||board[i].value!==d.value);}
  function score(board,size,privateColor){const placed=board.filter(Boolean).length,bonus=board.filter(d=>d?.color===privateColor).length*2;let colorLines=0,numberLines=0;for(let n=0;n<size;n++)for(const row of [Array.from({length:size},(_,i)=>board[n*size+i]),Array.from({length:size},(_,i)=>board[i*size+n])]){if(!row.every(Boolean))continue;if(new Set(row.map(d=>d.color)).size===size)colorLines+=5;if(new Set(row.map(d=>d.value)).size===size)numberLines+=5;}const lines=colorLines+numberLines,empty=board.length-placed;return{placed,bonus,colorLines,numberLines,lines,empty,total:placed+bonus+lines-empty};}
- function pattern(size){const solved=[],rules=[];for(let i=0;i<size*size;i++){let d;do{d=die();}while(!legal([...solved,...Array(size*size-solved.length).fill(null)],Array.from({length:size*size},()=>({})),size,i,d));solved.push(d);const roll=Math.random();rules.push(roll<.3?{color:d.color}:roll<.6?{value:d.value}:{});}return rules;}
+ function pattern(size){
+  function shuffled(items){
+   const pool=[...items];
+   for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+   }
+   return pool;
+  }
+  // Reveal constraints from a solution that scores every row and column.
+  const indexes=Array.from({length:size},(_,i)=>i);
+  const rows=shuffled(indexes),columns=shuffled(indexes);
+  const colorOrder=shuffled(colors),valueOrder=shuffled([1,2,3,4,5,6]);
+  return rows.flatMap(row=>columns.map(column=>{
+   const symbol=(row+column)%size,roll=Math.random();
+   return roll<.3?{color:colorOrder[symbol]}:roll<.6?{value:valueOrder[symbol]}:{};
+  }));
+ }
  window.MagicDiceRules={legal,score,pattern,colors};
  const el=id=>document.getElementById(id),host=document.createElement('section');host.id='magicDiceGame';host.className='magic-dice';host.hidden=true;el('gameResult').before(host);let state=null;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
