@@ -65,8 +65,8 @@
   border-radius:0;
   background:var(--pic-wash);
   color:var(--pic-ink);
-  padding:clamp(10px,1.35vw,28px);
-  gap:clamp(8px,1.2vw,20px);
+  padding:clamp(8px,1vw,18px);
+  gap:clamp(6px,.8vw,14px);
 }
 .pictionary-play[open] {
   display:grid;
@@ -80,7 +80,7 @@
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   gap:clamp(8px,2vw,32px);
   margin:0;
-  padding:0 0 clamp(8px,1vw,16px);
+  padding:0 0 8px;
   width:100%;
   max-width:none;
   border:0;
@@ -92,23 +92,23 @@
 }
 .pictionary-play .pictionary-header-actions {justify-content:flex-end;flex-wrap:nowrap}
 .pictionary-play .pictionary-brand {flex-wrap:nowrap;gap:clamp(5px,1.4vw,22px)}
-.pictionary-brand img {width:clamp(52px,9vw,158px);height:clamp(38px,6vw,104px);object-fit:contain}
+.pictionary-brand img {width:clamp(40px,5vw,82px);height:clamp(36px,4vw,62px);object-fit:contain}
 .pictionary-play h2,.pictionary-play h3,.pictionary-round {font-family:Georgia,'Noto Serif',serif;color:inherit;font-weight:800}
-.pictionary-play .pictionary-brand h2 {font-size:clamp(24px,3.55vw,62px);line-height:1.05;white-space:nowrap}
-.pictionary-play .pictionary-round {font-size:clamp(16px,2.4vw,42px);white-space:nowrap;flex-wrap:nowrap;gap:clamp(5px,2vw,32px)}
+.pictionary-play .pictionary-brand h2 {font-size:clamp(20px,2.1vw,36px);line-height:1.05;white-space:nowrap}
+.pictionary-play .pictionary-round {font-size:clamp(14px,1.4vw,24px);white-space:nowrap;flex-wrap:nowrap;gap:clamp(5px,2vw,32px)}
 .pictionary-play .pictionary-timer {display:inline-grid;place-items:center;min-width:3.6em;padding:.18em .35em;border-radius:999px;background:var(--pic-pink);font-family:system-ui,sans-serif;white-space:nowrap}
-.pictionary-play .pictionary-layout {grid-area:board;min-height:0;align-items:stretch;grid-template-columns:minmax(0,3fr) minmax(0,1.05fr);gap:clamp(8px,1.1vw,20px)}
-.pictionary-play .pictionary-board,.pictionary-play .pictionary-sidebar {border-color:var(--pic-line);border-radius:clamp(14px,1.65vw,25px);padding:clamp(10px,1.65vw,26px)}
-.pictionary-play .pictionary-board {background:#fffefd;display:grid;grid-template-rows:minmax(0,1fr) 42px;min-height:0}
+.pictionary-play .pictionary-layout {grid-area:board;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1fr) clamp(210px,19vw,300px);gap:clamp(8px,1.1vw,20px)}
+.pictionary-play .pictionary-board,.pictionary-play .pictionary-sidebar {border-color:var(--pic-line);border-radius:clamp(14px,1.65vw,25px);padding:clamp(8px,1vw,16px)}
+.pictionary-play .pictionary-board {background:#fffefd;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .pictionary-stage {display:flex;flex-direction:column;min-height:0;gap:8px}
 .pictionary-stage.pictionary-centered {justify-content:center;align-items:center;text-align:center;overflow:auto;gap:clamp(18px,5dvh,80px)}
-.pictionary-stage h3,.pictionary-play .pictionary-sidebar h3 {font-size:clamp(22px,3.35vw,60px);line-height:1.13}
-.pictionary-stage:not(.pictionary-centered) h3 {font-size:clamp(20px,2.2vw,36px)}
+.pictionary-stage h3,.pictionary-play .pictionary-sidebar h3 {font-size:clamp(18px,1.65vw,28px);line-height:1.2}
+.pictionary-stage:not(.pictionary-centered) h3 {font-size:clamp(16px,1.3vw,23px)}
 .pictionary-play .pictionary-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:clamp(6px,1.25vw,22px)}
 .pictionary-play :is(.pictionary-header-actions,.pictionary-stage,.pictionary-board-actions,.pictionary-sidebar) button:where(:not(.pictionary-palette button)) {
   background:var(--pic-primary);color:white;border:1px solid var(--pic-primary);border-radius:clamp(10px,1.35vw,24px);font-weight:700;
 }
-.pictionary-play .pictionary-header-actions button {padding:.55em .85em;font-size:clamp(14px,1.8vw,32px);white-space:nowrap}
+.pictionary-play .pictionary-header-actions button {padding:.55em .85em;font-size:clamp(14px,1.2vw,18px);white-space:nowrap}
 .pictionary-play .pictionary-header-actions button:first-child {color:var(--pic-ink);background:#fff8f7;border-color:var(--pic-ink)}
 .pictionary-play .pictionary-header-actions button:last-child,.pictionary-play .pictionary-award button {background:linear-gradient(#97547a,#7b345c)}
 .pictionary-play .pictionary-stage .pictionary-choices button {
@@ -121,9 +121,9 @@
 .pictionary-board-actions {display:flex;align-items:end;justify-content:flex-end;gap:8px}
 .pictionary-play .pictionary-board-actions button {color:var(--pic-ink);background:var(--pic-paper);border-color:var(--pic-line);padding:7px 12px}
 .pictionary-play .pictionary-sidebar {align-content:start;overflow:auto;background:var(--pic-wash);gap:clamp(10px,1.3vw,22px)}
-.pictionary-play .pictionary-scores {list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:clamp(15px,1.95vw,35px)}
+.pictionary-play .pictionary-scores {list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:clamp(14px,1.25vw,20px)}
 .pictionary-scores li {display:flex;justify-content:space-between;gap:8px;padding:.3em .65em;background:var(--pic-pink);border-radius:12px;font-weight:650}
-.pictionary-play .pictionary-award {border-top:1px solid var(--pic-line);padding-top:clamp(10px,2.4vw,38px);gap:clamp(8px,1.65vw,26px);font-size:clamp(15px,1.65vw,29px)}
+.pictionary-play .pictionary-award {border-top:1px solid var(--pic-line);padding-top:12px;gap:8px;font-size:clamp(14px,1.1vw,17px)}
 .pictionary-award select,.pictionary-award button {width:100%;font-size:inherit;min-height:2.5em;border-radius:12px}
 .pictionary-award select {border:1px solid var(--pic-line);background:#fff7f4;color:var(--pic-ink)}
 .pictionary-award :disabled {opacity:.72}
@@ -132,13 +132,15 @@
 .pictionary-play .pictionary-palette button {width:26px;height:26px;min-width:26px;border:1px solid var(--pic-ink)}
 .pictionary-play .pictionary-board canvas {flex:1 1 0;min-height:0;height:0;max-height:none;aspect-ratio:auto}
 .pictionary-timeout-answer,.pictionary-secret {min-height:1.25em}
+.pictionary-timeout-answer:empty,.pictionary-secret:empty {display:none}
+.pictionary-board-actions:not(:empty) {padding-top:6px}
 .pictionary-play .pictionary-help {position:absolute;margin:0;z-index:2;top:90px;right:24px;max-width:36ch;padding:14px;background:var(--pic-paper);border:1px solid var(--pic-line);border-radius:12px}
 .pictionary-play .pictionary-status {grid-area:status;margin:0}
 .pictionary-play .pictionary-status:empty {display:none}
 @media(max-width:720px) {
  .pictionary-play > .pictionary-header {grid-template-columns:1fr auto;padding:0 0 7px}
  .pictionary-play .pictionary-header-actions {grid-column:1/-1}
- .pictionary-play .pictionary-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(85px,27dvh)}
+ .pictionary-play .pictionary-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(75px,22dvh)}
  .pictionary-play .pictionary-board,.pictionary-play .pictionary-sidebar {padding:8px}
 }
 
