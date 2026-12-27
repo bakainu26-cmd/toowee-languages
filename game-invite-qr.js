@@ -23,7 +23,7 @@ window.appendGameInvitation = (target, {kind, code, link}) => {
   panel.className = 'game-invitation';
   const row = document.createElement('div');
   row.className = 'game-invitation-options';
-  window.appendGameInviteQr(row, link);
+  try { window.appendGameInviteQr(row, link); } catch { /* The direct room link is still available. */ }
   const pin = document.createElement('div');
   pin.className = 'game-invitation-pin';
   const heading = document.createElement('span');
