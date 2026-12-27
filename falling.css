@@ -173,3 +173,40 @@
   #fallingGame #fallWord { grid-row: 2; grid-column: 1 / -1; }
   #fallingGame .fall-heading .actions { grid-column: 2; grid-row: 1; }
 }
+
+.hw-dialog[data-kind="falling"] .hw-falling-stage {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: min(57dvh, 590px);
+  padding: clamp(10px, 2vw, 24px);
+  border-radius: 18px;
+  background: #fff8f1 url("assets/falling-petal-garden.webp") center / cover no-repeat;
+}
+.hw-falling-stage progress { width: min(70%, 420px); margin-inline: auto; accent-color: #925b88; }
+.hw-falling-answers {
+  display: grid;
+  grid-template-columns: repeat(var(--fall-columns, 3), minmax(0, 1fr));
+  grid-template-rows: max-content;
+  align-items: stretch;
+  gap: clamp(6px, 2vw, 26px);
+  width: min(100%, 840px);
+  margin-inline: auto;
+}
+.hw-dialog[data-kind="falling"] .hw-falling-answers > button {
+  transform: translateY(var(--hw-fall-distance, 0px));
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid #c89cb8;
+  border-radius: 14px;
+  background: #fff8eb !important;
+  color: #382437 !important;
+  opacity: 1;
+  overflow-wrap: anywhere;
+}
+.hw-dialog[data-kind="falling"] .hw-falling-answers > button.correct { background: #e4efdf !important; color: #203d25 !important; }
+.hw-dialog[data-kind="falling"] .hw-falling-answers > button.incorrect { background: #f7e0e5 !important; color: #63273a !important; }
+.hw-falling-line { border-top: 4px solid #56324f; box-shadow: 0 0 0 2px #fff8eb; }
+@media (prefers-reduced-motion: reduce) {
+  .hw-dialog[data-kind="falling"] .hw-falling-answers > button { transform: none; }
+}
