@@ -1,0 +1,27 @@
+.toowee-legal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1.15rem;
+  padding-block: .9rem;
+  margin-top: 1rem;
+  border-top: 1px solid #dacbd9;
+}
+.toowee-legal-footer a, .toowee-legal-note a, .toowee-legal-page a {
+  color: #633d60;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.toowee-legal-note { font-size: .92em; line-height: 1.5; }
+.toowee-legal-page {
+  margin: 0;
+  background: #fbf6ee;
+  color: #342735;
+  font: 1rem/1.65 system-ui, sans-serif;
+}
+.toowee-legal-page main {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+.toowee-legal-page h1, .toowee-legal-page h2 { color: #512e4d; line-height: 1.25; }
+.toowee-legal-page h2 { margin-top: 1.8rem; }

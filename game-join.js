@@ -11,7 +11,7 @@
     <p class="tw-join-progress"></p>
     <form>
       <section data-step="0"><label>Kod gry<input name="code" autocomplete="off" spellcheck="false" placeholder="Kod lub link do gry"></label></section>
-      <section data-step="1" hidden><label>Nazwa gracza<input name="nickname" maxlength="32" autocomplete="nickname" placeholder="Jak mamy Cię nazwać?"></label></section>
+      <section data-step="1" hidden><label>Nazwa gracza<input name="nickname" maxlength="32" autocomplete="nickname" placeholder="Jak mamy Cię nazwać?"></label><p class="toowee-legal-note">Możesz użyć pseudonimu. Prowadzący, a w grach z rankingiem także inni gracze, mogą zobaczyć Twoją nazwę i wynik. <a href="prywatnosc.html#gry" target="_blank" rel="noopener">Prywatność w grach</a></p></section>
       <section data-step="2" hidden></section>
       <div class="tw-join-actions">
         <button type="button" data-back>Wróć</button>
