@@ -115,7 +115,7 @@
     if(state.endless && state.index>=state.words.length){const last=state.words[state.words.length-1].id;state.words=shuffle(state.words);if(state.words[0].id===last)[state.words[0],state.words[1]]=[state.words[1],state.words[0]];state.index=0;state.cycle++;}
     nextWord();}
   el('fallingGame').addEventListener('click',event=>{
-    if(!current() || !state.feedback || state.paused || event.target.closest('.fall-heading'))return;
+    if(!current() || !state.feedback || state.paused || event.target.closest('.fall-heading button'))return;
     advance();
   },true);
   window.addEventListener('resize',()=>{if(current())draw();});
