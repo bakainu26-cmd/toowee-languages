@@ -67,7 +67,7 @@
   min-height: 52px;
   margin: 0;
   padding: 14px clamp(6px, 1.4vw, 16px);
-  transform: translateY(calc(var(--fall-travel) * var(--fall-progress, 0)));
+  transform: translateY(var(--fall-distance, 0px));
   border: 2px solid #c89cb8;
   border-radius: 14px;
   background: #fff8eb !important;
@@ -121,3 +121,55 @@
   box-shadow: 0 0 0 2px #fff8eb;
 }
 #fallSky:has(#fallAnswers[hidden]) .fall-deadline { display: none; }
+
+#fallingGame:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 6px;
+  max-width: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: clamp(8px, 1.4vw, 20px);
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+}
+#fallingGame .fall-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.fall-title { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.fall-title img { object-fit: contain; }
+#fallingGame .fall-heading .actions { justify-content: flex-end; margin: 0; gap: 6px; }
+#fallingGame #fallWord { margin: 0; font-size: clamp(24px, 3.8vw, 50px); }
+#fallingGame #fallSky {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(8px, 1.7vw, 24px);
+}
+#fallingGame .fall-stats { justify-content: flex-start; margin: 0 0 8px; }
+#fallingGame .fall-stats > div { background: #f7eef5; }
+#fallingGame #fallAnswers:not([hidden]) {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  grid-template-rows: max-content;
+  align-items: stretch;
+}
+#fallingGame #fallCombo { display: none; }
+#fallingGame #fallRoundCounter, #fallingGame #fallFeedback { margin: 0; }
+#fallingGame.fall-waiting { cursor: pointer; }
+#fallingGame.fall-waiting .fall-answer { pointer-events: none; }
+@media (max-width: 650px) {
+  #fallingGame .fall-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  #fallingGame #fallWord { grid-row: 2; grid-column: 1 / -1; }
+  #fallingGame .fall-heading .actions { grid-column: 2; grid-row: 1; }
+}

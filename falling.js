@@ -1,21 +1,18 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
-  let state=null,frame=null,feedbackTimer=null;
-  const feedbackDelay=3000;
+  let state=null,frame=null;
   const current=()=>state && ready && !saving && account?.userId===state.owner && activeLanguage===state.language && !state.finished;
   function stop(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
   function shuffle(items){const out=[...items];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
   function target(word){return word.word+(state.language==='Japanese' && word.reading?' ('+word.reading+')':'');}
   function controls(){
-    const enabled=Boolean(current());el('fallPause').disabled=!enabled;el('fallStop').disabled=!enabled;el('fallNext').disabled=!enabled || state.paused || !state.feedback || state.roundEnd;
-    el('fallNextRound').disabled=!enabled || state.paused || !state.roundEnd;
+    const enabled=Boolean(current());el('fallPause').disabled=!enabled;el('fallStop').disabled=!enabled;el('fallingGame').classList.toggle('fall-waiting',enabled && state.feedback && !state.paused);
     for(const button of el('fallAnswers').children)button.disabled=!enabled || state.paused || state.feedback;
     el('fallPause').textContent=state?.paused?'▶ Wznów':'Ⅱ Pauza';
     el('fallOverlay').hidden=!state?.paused;el('fallWord').hidden=Boolean(state?.paused);el('fallAnswers').hidden=Boolean(state?.paused);
   }
-  function clearFeedbackTimer(){clearTimeout(feedbackTimer);feedbackTimer=null;}
-  function reset(){stop();clearFeedbackTimer();state=null;el('fallingGame').hidden=true;el('fallAnswers').replaceChildren();el('fallWord').textContent='';el('fallFeedback').textContent='';el('fallNext').hidden=true;el('fallOverlay').hidden=true;el('fallRoundEnd').hidden=true;}
+  function reset(){stop();state=null;el('fallingGame').hidden=true;el('fallAnswers').replaceChildren();el('fallWord').textContent='';el('fallFeedback').textContent='';el('fallOverlay').hidden=true;}
   function stats(){
     el('fallPoints').textContent=state.points;el('fallLives').parentElement.hidden=state.unlimitedLives;el('fallLives').textContent=state.unlimitedLives?'∞':'♥'.repeat(state.lives)+'♡'.repeat(3-state.lives);
     el('fallLives').setAttribute('aria-label',state.unlimitedLives?'Bez limitu żyć':'Pozostałe życia: '+state.lives+' z 3');
@@ -26,7 +23,9 @@
   function duration(){const base={slow:16000,normal:12000,fast:9000}[state.speed] || 12000;return Math.max(5000,base-Math.floor(state.correct/3)*900);}
   function draw(){
     const progress = Math.min(1, state.used / (state.duration - 2000));
-    el('fallAnswers').style.setProperty('--fall-progress', progress.toFixed(3));
+    const answers = el('fallAnswers');
+    const cardHeight = answers.firstElementChild?.offsetHeight || 0;
+    answers.style.setProperty('--fall-distance', Math.max(0, answers.clientHeight - cardHeight) * progress + 'px');
     el('fallTime').max=state.duration;el('fallTime').value=Math.max(0,state.duration-state.used);
     el('fallTimeText').textContent=Math.max(0,Math.ceil((state.duration-state.used)/1000))+' s';
   }
@@ -36,8 +35,8 @@
     if(!state.paused && !state.feedback)frame=requestAnimationFrame(loop);
   }
   function nextWord(){
-    if(!current())return;stop();clearFeedbackTimer();state.feedbackRemaining=null;state.feedback=false;state.roundEnd=false;el('fallRoundEnd').hidden=true;state.paused=Boolean(document.hidden);state.used=0;state.duration=duration();state.since=Date.now();
-    el('fallFeedback').textContent='';el('fallNext').hidden=true;el('fallWord').classList.remove('fall-hit','fall-miss');
+    if(!current())return;stop();state.feedback=false;state.paused=Boolean(document.hidden);state.used=0;state.duration=duration();state.since=Date.now();
+    el('fallFeedback').textContent='';el('fallWord').classList.remove('fall-hit','fall-miss');
     const word=state.words[state.index],toTarget=state.direction==='toTarget';
     el('fallWord').textContent=toTarget?word.translation:target(word);window.TooWeeTools?.renderForSide?.(el('fallWord'),word,toTarget?'translation':'target');el('fallWord').lang=toTarget?'pl':languageInfo[state.language]?.code || 'en';
     el('fallAnswers').replaceChildren();
@@ -56,26 +55,13 @@
   }
   function finish(manual=false){
     if(!current())return;
-    const completed=state.round+(state.roundEnd?1:0);
-    stop();clearFeedbackTimer();state.finished=true;state.paused=false;state.roundEnd=false;el('fallRoundEnd').hidden=true;controls();el('fallNext').hidden=true;
+    const completed=state.round+(state.index+1===state.roundEnds[state.round]&&state.feedback?1:0);
+    stop();state.finished=true;state.paused=false;controls();
     const won=!manual && !state.endless && state.lives>0;
     el('fallFeedback').textContent+=' '+(manual?'Gra zakończona na Twoje życzenie.':won?'✦ Gra ukończona! Wszystkie rundy za Tobą.':'Koniec gry — zabrakło serduszek. Spróbuj ponownie lub wybierz wolniejsze tempo.');
     const summary=state.endless?(state.unlimitedLives?'Tryb endless. ':'Tryb do utraty żyć. ')+'Ocenione słówka: '+state.answered+'. Błędne odpowiedzi / upadki: '+state.mistakes+'. ':'Rundy ukończone: '+(won?state.roundEnds.length:completed)+' / '+state.roundEnds.length+'. ';
+    el('fallingGame').hidden=true;
     state.onFinish((won?'Gra ukończona! ':'Koniec gry. ')+summary+'Punkty: '+state.points+'. Trafienia: '+state.correct+' / '+(state.endless?state.answered:state.words.length)+'. Najlepsza seria: '+state.best+'.');
-  }
-  function scheduleFeedbackAdvance(){
-    const game=state;
-    game.feedbackUntil=Date.now()+game.feedbackRemaining;
-    feedbackTimer=setTimeout(()=>{
-      feedbackTimer=null;
-      if(state!==game || !current() || game.paused)return;
-      game.feedbackRemaining=null;
-      if(game.lives===0 || (!game.endless && game.index===game.words.length-1)){finish();return;}
-      if(!game.endless && game.index+1===game.roundEnds[game.round]){
-        game.roundEnd=true;
-        advanceRound();
-      }else advance();
-    },game.feedbackRemaining);
   }
   function resolve(correct,timeout=false,selectedId=null){
     if(!current() || state.paused || state.feedback)return;
@@ -95,20 +81,7 @@
       button.classList.toggle('incorrect', !correct && button.dataset.id === selectedId);
     }
     stats();controls();el('fallSky').focus?.({preventScroll:true});
-    if(selectedId!==null){
-      state.feedbackRemaining=feedbackDelay;
-      scheduleFeedbackAdvance();
-      return;
-    }
-    if(state.lives===0 || (!state.endless && state.index===state.words.length-1)){finish();return;}
-    if(!state.endless && state.index+1===state.roundEnds[state.round]){
-      state.roundEnd=true;el('fallNext').hidden=true;el('fallRoundEnd').hidden=false;
-      const start=state.round===0?0:state.roundEnds[state.round-1];
-      el('fallRoundTitle').textContent='Runda '+(state.round+1)+' ukończona!';
-      el('fallRoundSummary').textContent='Trafienia: '+(state.correct-state.roundCorrect)+' / '+(state.roundEnds[state.round]-start)+'. Punkty w rundzie: '+(state.points-state.roundPoints)+'.';
-      controls();el('fallRoundEnd').scrollIntoView?.({block:'nearest'});return;
-    }
-    el('fallNext').hidden=false;el('fallNext').textContent='Kolejne słówko →';
+    el('fallFeedback').textContent += ' · Kliknij w dowolnym miejscu lub naciśnij Enter, żeby przejść dalej.';
   }
   function choose(id){
     if(!current() || state.paused || state.feedback || !Array.from(el('fallAnswers').children).some(b=>b.dataset.id===id))return;
@@ -120,41 +93,42 @@
   function pause(){
     if(!current() || state.paused)return;
     if(!state.feedback){state.used+=Math.max(0,Date.now()-state.since);draw();if(state.used>=state.duration){resolve(false,true);return;}}
-    if(state.feedbackRemaining!=null){
-      state.feedbackRemaining=Math.max(0,state.feedbackUntil-Date.now());
-      clearFeedbackTimer();
-    }
     state.paused=true;stop();controls();
   }
   function togglePause(){
     if(!current())return;if(!state.paused){pause();return;}
     if(document.hidden)return;state.paused=false;state.since=Date.now();controls();el('fallSky').focus?.({preventScroll:true});if(!state.feedback)frame=requestAnimationFrame(loop);
-    else if(state.feedbackRemaining!=null)scheduleFeedbackAdvance();
   }
   function start(words,{owner,language,direction='toPolish',speed='normal',mode='rounds',onFinish}){
     reset();if(words.length<2)return false;
     const roundCount=Math.ceil(words.length/5),base=Math.floor(words.length/roundCount),extra=words.length%roundCount;
     let total=0;const roundEnds=Array.from({length:roundCount},(_,i)=>total+=base+(i<extra?1:0));
-    state={endless:['endless','survival'].includes(mode),unlimitedLives:mode!=='survival',pool:[...words],retries:new Set(),mistakes:0,answered:0,cycle:1,round:0,roundEnds,roundEnd:false,roundPoints:0,roundCorrect:0,words:shuffle(words),owner,language,direction,speed,onFinish,index:0,points:0,correct:0,lives:3,combo:0,best:0,paused:false,feedback:false,finished:false,used:0,duration:0,since:Date.now()};
-    el('fallingGame').hidden=false;nextWord();el('fallingGame').scrollIntoView?.({block:'start'});return true;
+    state={endless:['endless','survival'].includes(mode),unlimitedLives:mode!=='survival',pool:[...words],retries:new Set(),mistakes:0,answered:0,cycle:1,round:0,roundEnds,words:shuffle(words),owner,language,direction,speed,onFinish,index:0,points:0,correct:0,lives:3,combo:0,best:0,paused:false,feedback:false,finished:false,used:0,duration:0,since:Date.now()};
+    el('fallingGame').hidden=false;nextWord();return true;
   }
   el('fallPause').onclick=togglePause;el('fallStop').onclick=()=>finish(true);
-  function advance(){if(!current() || state.paused || !state.feedback || state.roundEnd)return;state.index++;
+  function advance(){
+    if(!current() || state.paused || !state.feedback)return;
+    if(state.lives===0 || (!state.endless && state.index===state.words.length-1)){finish();return;}
+    if(!state.endless && state.index+1===state.roundEnds[state.round])state.round++;
+    state.index++;
     if(state.endless && state.index>=state.words.length){const last=state.words[state.words.length-1].id;state.words=shuffle(state.words);if(state.words[0].id===last)[state.words[0],state.words[1]]=[state.words[1],state.words[0]];state.index=0;state.cycle++;}
     nextWord();}
-  function advanceRound(){if(!current() || state.paused || !state.roundEnd)return;state.round++;state.roundPoints=state.points;state.roundCorrect=state.correct;state.index++;nextWord();}
-  el('fallNext').onclick=advance;el('fallNextRound').onclick=advanceRound;
-  el('fallEndGame').onclick=()=>{if(window.openGamesLobby)window.openGamesLobby();};
+  el('fallingGame').addEventListener('click',event=>{
+    if(!current() || !state.feedback || state.paused || event.target.closest('.fall-heading'))return;
+    advance();
+  },true);
+  window.addEventListener('resize',()=>{if(current())draw();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   document.addEventListener('keydown',event=>{
     if(!current() || el('games').hidden || event.repeat || event.isComposing || event.target?.isContentEditable || event.ctrlKey || event.metaKey || event.altKey || ['INPUT','TEXTAREA','SELECT'].includes(event.target?.tagName))return;
     if(['Enter',' ','Spacebar'].includes(event.key)){
       // Keep native keyboard activation for Pause, End game and other controls.
       const target=event.target;
-      if(target?.tagName==='BUTTON' && !Array.from(el('fallAnswers').children).includes(target) && !['fallNext','fallNextRound'].includes(target.id))return;
+      if(target?.tagName==='BUTTON' && !Array.from(el('fallAnswers').children).includes(target) )return;
       if(state.paused)return;
       event.preventDefault();
-      if(state.feedback){if(state.feedbackRemaining!=null)return;if(state.roundEnd)advanceRound();else advance();}
+      if(state.feedback)advance();
       else if(Array.from(el('fallAnswers').children).includes(target))choose(target.dataset.id);
       return;
     }
